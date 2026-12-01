@@ -49,6 +49,26 @@
   font-size: 0.9rem;
 }
 
+.hb-theme-toggle {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 1.3rem;
+}
+
+.hb-theme-toggle:hover {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
 .page-intro {
   color: var(--pico-muted-color);
   text-align: center;

@@ -25,6 +25,7 @@ Once the firmware has been uploaded, the device will restart and open up a Wifi 
 You should then automatically be taken to the configuration web interface of the HeidelBridge. If this is not the case, open the IP address `4.3.2.1` manually in a web browser.
 
 In the web interface you need to configure your home WiFi SSID and password. You can also enable MQTT and set up the MQTT connection. Under **mDNS**, enable local discovery and choose a hostname; the web interface is then available at `http://<hostname>.local/`. Once all settings have been entered, click *Apply and restart* to save the settings.
+The interface follows the system color scheme by default. Use the moon/sun button in the header to switch themes; your choice is saved in that browser.
 For a Generic ESP32 or ESP32-C3 with an external MAX485 module, the **RS485 GPIO pins** section lets you set the RX, TX and DE/RE pins used by your wiring. Pin changes take effect after restart.
 
 ![Settings](/docs/img/Screenshot_Settings.png)

@@ -12,9 +12,42 @@ const LED_MANUAL_SELECTOR = "#led-controls input, #led-controls button, #led-set
 const POWER_HISTORY_DURATION_MS = 10 * 60 * 1000;
 const POWER_HISTORY_MAX_POINTS = 200;
 const MAX_PHASE_CURRENT_A = 16;
+const THEME_STORAGE_KEY = "heidelbridge-theme";
 const powerHistory = [];
 
 document.addEventListener("DOMContentLoaded", async function () {
+    const themeToggle = document.getElementById("theme-toggle");
+    const systemDarkMode = window.matchMedia("(prefers-color-scheme: dark)");
+    const getActiveTheme = () => document.documentElement.dataset.theme ||
+        (systemDarkMode.matches ? "dark" : "light");
+    const updateThemeToggle = () => {
+        const isDark = getActiveTheme() === "dark";
+        const label = isDark ? "Hellmodus aktivieren" : "Dunkelmodus aktivieren";
+        themeToggle.setAttribute("aria-pressed", String(isDark));
+        themeToggle.setAttribute("aria-label", label);
+        themeToggle.title = label;
+        themeToggle.querySelector("span").textContent = isDark ? "☀" : "☾";
+    };
+    themeToggle.addEventListener("click", () => {
+        const nextTheme = getActiveTheme() === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = nextTheme;
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+        } catch (error) {
+            console.error(`Die Designauswahl konnte nicht gespeichert werden: ${error.message}`);
+            messageBox("Designauswahl", "Die Auswahl ist aktiv, konnte aber in diesem Browser nicht gespeichert werden.");
+        }
+        updateThemeToggle();
+        drawPowerHistoryChart();
+    });
+    systemDarkMode.addEventListener("change", () => {
+        if (!document.documentElement.dataset.theme) {
+            updateThemeToggle();
+            drawPowerHistoryChart();
+        }
+    });
+    updateThemeToggle();
+
     const sectionTabs = Array.from(document.querySelectorAll(".section-tab"));
     sectionTabs.forEach((tab, index) => {
         tab.addEventListener("click", () => {
