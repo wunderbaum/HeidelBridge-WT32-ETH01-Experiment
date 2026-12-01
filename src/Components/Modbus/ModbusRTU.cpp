@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <atomic>
 #include "../Logger/Logger.h"
 #include "../Statistics/Statistics.h"
 #include "HardwareSerial.h"
@@ -9,6 +10,7 @@
 
 HardwareSerial gRs485Serial(1);                           // Define a Serial for UART1
 SemaphoreHandle_t gMutex = nullptr;                       // A mutex object for buss access
+std::atomic<ModbusRTU::ConnectionState> gConnectionState{ModbusRTU::ConnectionState::Unknown};
 
 // Returns the singleton instance of ModbusRTU
 ModbusRTU *ModbusRTU::Instance()
@@ -20,6 +22,8 @@ ModbusRTU *ModbusRTU::Instance()
 // Initializes the ModbusRTU instance
 void ModbusRTU::Init()
 {
+    gConnectionState.store(ConnectionState::Unknown);
+
     // Create the mutex
     gMutex = xSemaphoreCreateMutex();
 
@@ -39,6 +43,11 @@ void ModbusRTU::Init()
     modbusClient->begin(gRs485Serial); // Start ModbusRTU background task
 }
 
+ModbusRTU::ConnectionState ModbusRTU::GetConnectionState() const
+{
+    return gConnectionState.load();
+}
+
 // Reads multiple registers starting from the specified address
 bool ModbusRTU::ReadRegisters(uint16_t startAddress, uint8_t numValues, uint8_t fc, uint16_t *values)
 {
@@ -56,11 +65,20 @@ bool ModbusRTU::ReadRegisters(uint16_t startAddress, uint8_t numValues, uint8_t 
                 (FunctionCode)fc,
                 startAddress,
                 numValues);
+            const auto responseError = response.getError();
+            if (responseError == SUCCESS)
+            {
+                gConnectionState.store(ConnectionState::Connected);
+            }
+            else if (numTries == 1)
+            {
+                gConnectionState.store(ConnectionState::Disconnected);
+            }
 
             // Free mutex
             xSemaphoreGive(gMutex);
 
-            if (response.getError() == SUCCESS)
+            if (responseError == SUCCESS)
             {
                 constexpr uint16_t startIndex = 3;
                 for (uint8_t wordIndex = 0; wordIndex < numValues; ++wordIndex)
@@ -72,7 +90,7 @@ bool ModbusRTU::ReadRegisters(uint16_t startAddress, uint8_t numValues, uint8_t 
             else
             {
                 // Read failed
-                lastError = response.getError();
+                lastError = responseError;
                 Logger::Warning("ModbusRTU read attempt failed: %d", lastError);
                 delay(Constants::ModbusRTU::RetryDelayMs);
             }
@@ -108,18 +126,27 @@ bool ModbusRTU::WriteHoldRegister16(uint16_t address, uint16_t value)
                 WRITE_HOLD_REGISTER,
                 address,
                 value);
+            const auto responseError = response.getError();
+            if (responseError == SUCCESS)
+            {
+                gConnectionState.store(ConnectionState::Connected);
+            }
+            else if (numTries == 1)
+            {
+                gConnectionState.store(ConnectionState::Disconnected);
+            }
 
             // Free mutex
             xSemaphoreGive(gMutex);
 
-            if (response.getError() == SUCCESS)
+            if (responseError == SUCCESS)
             {
                 return true;
             }
             else
             {
                 // Write failed
-                lastError = response.getError();
+                lastError = responseError;
                 Logger::Warning("ModbusRTU write attempt failed: %d", lastError);
                 delay(Constants::ModbusRTU::RetryDelayMs);
             }

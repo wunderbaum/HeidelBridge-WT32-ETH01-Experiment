@@ -39,6 +39,21 @@ void Settings::ReadFromPersistentMemory()
     MqttUser = gPreferences.getString("mqtt_user");
     MqttPassword = gPreferences.getString("mqtt_password");
     BoardType = gPreferences.getString("board_type", "generic");
+    IsMdnsEnabled = gPreferences.getBool("mdns_enabled", true);
+    MdnsHostname = gPreferences.getString("mdns_hostname", "heidelbridge");
+#if defined(BOARD_ESP32C3)
+    Rs485RxPin = gPreferences.getUChar("rs485_rx", 4);
+    Rs485TxPin = gPreferences.getUChar("rs485_tx", 5);
+    Rs485EnablePin = gPreferences.getUChar("rs485_de", 10);
+#else
+    Rs485RxPin = gPreferences.getUChar("rs485_rx", 18);
+    Rs485TxPin = gPreferences.getUChar("rs485_tx", 19);
+    Rs485EnablePin = gPreferences.getUChar("rs485_de", 21);
+#endif
+    LedDataPin = gPreferences.getUChar("led_pin", LedDataPin);
+    LedCount = gPreferences.getUChar("led_count", 8);
+    LedAutoBrightnessPercent = gPreferences.getUChar("led_auto_pct", 8);
+    LedFaultBlinkIntervalSeconds = gPreferences.getUChar("led_fault_s", 3);
 }
 
 // Write all settings to storage
@@ -55,6 +70,15 @@ void Settings::WriteToPersistentMemory()
     gPreferences.putString("mqtt_user", MqttUser);
     gPreferences.putString("mqtt_password", MqttPassword);
     gPreferences.putString("board_type", BoardType);
+    gPreferences.putBool("mdns_enabled", IsMdnsEnabled);
+    gPreferences.putString("mdns_hostname", MdnsHostname);
+    gPreferences.putUChar("rs485_rx", Rs485RxPin);
+    gPreferences.putUChar("rs485_tx", Rs485TxPin);
+    gPreferences.putUChar("rs485_de", Rs485EnablePin);
+    gPreferences.putUChar("led_pin", LedDataPin);
+    gPreferences.putUChar("led_count", LedCount);
+    gPreferences.putUChar("led_auto_pct", LedAutoBrightnessPercent);
+    gPreferences.putUChar("led_fault_s", LedFaultBlinkIntervalSeconds);
 }
 
 bool Settings::ReadEnergyCounter(int64_t &offsetWh, uint32_t &publishedWh)
@@ -89,4 +113,8 @@ void Settings::Print()
     Logger::Debug(" > MQTT server: %s", MqttServer.c_str());
     Logger::Debug(" > MQTT port: %d", MqttPort);
     Logger::Debug(" > MQTT user: %s", MqttUser.c_str());
+    Logger::Debug(" > mDNS: %s (%s.local)", IsMdnsEnabled ? "enabled" : "disabled", MdnsHostname.c_str());
+    Logger::Debug(" > RS485 GPIOs: RX=%u TX=%u DE/RE=%u", Rs485RxPin, Rs485TxPin, Rs485EnablePin);
+    Logger::Debug(" > WS2812: GPIO=%u LEDs=%u auto-brightness=%u%% Modbus-blink=%us",
+                  LedDataPin, LedCount, LedAutoBrightnessPercent, LedFaultBlinkIntervalSeconds);
 }

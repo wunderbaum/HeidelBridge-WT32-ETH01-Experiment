@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 class Settings
 {
 private:
@@ -39,4 +41,20 @@ public:
     String MqttUser{};
     String MqttPassword{};
     String BoardType{"generic"};
+    bool IsMdnsEnabled{true};
+    String MdnsHostname{"heidelbridge"};
+#if defined(BOARD_ESP32C3)
+    uint8_t Rs485RxPin{4};
+    uint8_t Rs485TxPin{5};
+    uint8_t Rs485EnablePin{10};
+    uint8_t LedDataPin{6};
+#else
+    uint8_t Rs485RxPin{18};
+    uint8_t Rs485TxPin{19};
+    uint8_t Rs485EnablePin{21};
+    uint8_t LedDataPin{23};
+#endif
+    uint8_t LedCount{8};
+    uint8_t LedAutoBrightnessPercent{8};
+    uint8_t LedFaultBlinkIntervalSeconds{3};
 };

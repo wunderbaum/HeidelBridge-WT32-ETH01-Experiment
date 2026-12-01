@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <cstring>
 extern "C"
 {
 #include "freertos/FreeRTOS.h"
@@ -16,6 +17,8 @@ extern "C"
 #include "../../Utils/PrefixedString.h"
 #include "../../Utils/StringUtils.h"
 #include "../../Utils/PendingCommand.h"
+#include "../LED/LEDCommandParser.h"
+#include "../LED/LEDController.h"
 #include "MqttCommandParser.h"
 #include "MQTTManager.h"
 
@@ -37,11 +40,13 @@ namespace MQTTManager
     // fixed after Init(), and hand their work to the main loop via the flags below.
     char ChargingCurrentLimitControlTopic[128];
     char StandbyControlTopic[128];
+    char LedControlTopic[128];
+    char LedModeControlTopic[128];
     std::atomic<bool> gConnectPending{false};
     PendingCommand<float> gPendingChargingCurrentLimit;
     PendingCommand<bool> gPendingStandby;
 
-    constexpr uint16_t NumMqttPublishedValues = 10;
+    constexpr uint16_t NumMqttPublishedValues = 11;
     enum MqttPublishedValues
     {
         VehicleState,
@@ -53,6 +58,7 @@ namespace MQTTManager
         ChargingVoltage,
         Temperature,
         Internals,
+        LedState,
         Discovery
     };
 
@@ -274,6 +280,54 @@ namespace MQTTManager
                 "unique_id":"%_control_charging_current_limit",
                 "default_entity_id":"number.%_control_charging_current_limit",
                 "device":{"identifiers":["%"],"name":"%","model":"EnergyControl","manufacturer":"Heidelberg"}})");
+
+        PublishHomeAssistantDiscoveryTopic(
+            "homeassistant/light/%/ws2812/config",
+            R"({
+                "name":"Wallbox Status-LEDs",
+                "schema":"json",
+                "command_topic":"%/control/led",
+                "state_topic":"%/led_state",
+                "availability_topic":"%/status",
+                "brightness":true,
+                "rgb":true,
+                "unique_id":"%_ws2812",
+                "default_entity_id":"light.%_ws2812",
+                "device":{"identifiers":["%"],"name":"%","model":"EnergyControl","manufacturer":"Heidelberg"}})");
+
+        PublishHomeAssistantDiscoveryTopic(
+            "homeassistant/switch/%/led_auto_mode/config",
+            R"({
+                "name":"LED Statusautomatik",
+                "command_topic":"%/control/led_mode",
+                "state_topic":"%/led_mode",
+                "availability_topic":"%/status",
+                "payload_on":"ON",
+                "payload_off":"OFF",
+                "unique_id":"%_led_auto_mode",
+                "default_entity_id":"switch.%_led_auto_mode",
+                "device":{"identifiers":["%"],"name":"%","model":"EnergyControl","manufacturer":"Heidelberg"}})");
+    }
+
+    void PublishLedState()
+    {
+        const LEDController::State state = LEDController::GetState();
+        if (!state.ready)
+        {
+            return;
+        }
+
+        snprintf(PayloadBuffer, sizeof(PayloadBuffer),
+                 "{\"state\":\"%s\",\"brightness\":%u,\"color\":{\"r\":%u,\"g\":%u,\"b\":%u},\"mode\":\"%s\"}",
+                 state.on ? "ON" : "OFF",
+                 state.brightness,
+                 state.red,
+                 state.green,
+                 state.blue,
+                 state.mode == LEDController::Mode::Automatic ? "auto" : "manual");
+        gMqttClient.publish(gMqttTopic.SetString("/led_state"), 0, true, PayloadBuffer);
+        gMqttClient.publish(gMqttTopic.SetString("/led_mode"), 0, true,
+                            state.mode == LEDController::Mode::Automatic ? "ON" : "OFF");
     }
 
     // 5.0.0 removed the "Enable charging" switch. Its discovery config and state
@@ -296,7 +350,10 @@ namespace MQTTManager
             switch (gCurValueIndex)
             {
             case (MqttPublishedValues::VehicleState):
-                switch (gWallbox->GetState())
+            {
+                const ::VehicleState vehicleState = gWallbox->GetState();
+                LEDController::UpdateVehicleState(vehicleState);
+                switch (vehicleState)
                 {
                 case (VehicleState::Disconnected):
                     gMqttClient.publish(gMqttTopic.SetString("/is_vehicle_connected"), 0, false, "0");
@@ -315,6 +372,7 @@ namespace MQTTManager
                     break;
                 }
                 break;
+            }
             case (MqttPublishedValues::ChargingCurrentLimit):
             {
                 float chargingCurrentLimit = gWallbox->GetChargingCurrentLimit();
@@ -378,6 +436,10 @@ namespace MQTTManager
                 }
                 break;
 
+            case (MqttPublishedValues::LedState):
+                PublishLedState();
+                break;
+
             case (MqttPublishedValues::Discovery):
                 PublishHomeAssistantDiscovery();
                 break;
@@ -401,6 +463,8 @@ namespace MQTTManager
         // Subscribe to control topics
         gMqttClient.subscribe(ChargingCurrentLimitControlTopic, 2);
         gMqttClient.subscribe(StandbyControlTopic, 2);
+        gMqttClient.subscribe(LedControlTopic, 2);
+        gMqttClient.subscribe(LedModeControlTopic, 2);
 
         // Publish version information
         String versionString = String(Version::Major) + "." + String(Version::Minor) + "." + String(Version::Patch);
@@ -414,6 +478,7 @@ namespace MQTTManager
         // Publish discovery data
         PublishHomeAssistantDiscovery();
         RemoveObsoleteHomeAssistantEntities();
+        PublishLedState();
     }
 
     // Callback for MQTT connection (network task)
@@ -436,7 +501,9 @@ namespace MQTTManager
     {
         const bool isChargingCurrentLimit = strcmp(ChargingCurrentLimitControlTopic, topic) == 0;
         const bool isStandby = strcmp(StandbyControlTopic, topic) == 0;
-        if (!isChargingCurrentLimit && !isStandby)
+        const bool isLedControl = strcmp(LedControlTopic, topic) == 0;
+        const bool isLedModeControl = strcmp(LedModeControlTopic, topic) == 0;
+        if (!isChargingCurrentLimit && !isStandby && !isLedControl && !isLedModeControl)
         {
             return;
         }
@@ -453,6 +520,42 @@ namespace MQTTManager
         if (properties.retain)
         {
             Logger::Warning("MQTT: Ignoring retained control message on %s", topic);
+            return;
+        }
+
+        if (isLedControl || isLedModeControl)
+        {
+            LEDController::Command command{};
+            if (isLedControl)
+            {
+                if (!LEDCommandParser::Parse(reinterpret_cast<const uint8_t *>(payload), len, command))
+                {
+                    Logger::Warning("MQTT: Ignoring invalid WS2812 control payload");
+                    return;
+                }
+            }
+            else if ((len == 2 && memcmp(payload, "ON", 2) == 0) ||
+                     (len == 4 && memcmp(payload, "AUTO", 4) == 0))
+            {
+                command.setMode = true;
+                command.mode = LEDController::Mode::Automatic;
+            }
+            else if ((len == 3 && memcmp(payload, "OFF", 3) == 0) ||
+                     (len == 6 && memcmp(payload, "MANUAL", 6) == 0))
+            {
+                command.setMode = true;
+                command.mode = LEDController::Mode::Manual;
+            }
+            else
+            {
+                Logger::Warning("MQTT: Ignoring invalid WS2812 mode payload");
+                return;
+            }
+
+            if (!LEDController::QueueCommand(command))
+            {
+                Logger::Warning("MQTT: WS2812 command queue unavailable or full");
+            }
             return;
         }
 
@@ -501,6 +604,8 @@ namespace MQTTManager
         snprintf(AvailabilityTopic, sizeof(AvailabilityTopic), "%s/status", Settings::Instance()->DeviceName.c_str());
         snprintf(ChargingCurrentLimitControlTopic, sizeof(ChargingCurrentLimitControlTopic), "%s/control/charging_current_limit", Settings::Instance()->DeviceName.c_str());
         snprintf(StandbyControlTopic, sizeof(StandbyControlTopic), "%s/control/standby", Settings::Instance()->DeviceName.c_str());
+        snprintf(LedControlTopic, sizeof(LedControlTopic), "%s/control/led", Settings::Instance()->DeviceName.c_str());
+        snprintf(LedModeControlTopic, sizeof(LedModeControlTopic), "%s/control/led_mode", Settings::Instance()->DeviceName.c_str());
         gMqttClient.setWill(AvailabilityTopic, 1, true, "offline");
 
         // Register event callbacks

@@ -19,6 +19,41 @@ The hardware connections are very simple:
 - MAX485-board A terminal to Heidelberg wallbox A terminal
 - MAX485-board B terminal to Heidelberg wallbox B terminal
 
+For an ESP32-C3 Super Mini, the default RS485 wiring is:
+
+- GPIO4 to MAX485 RO
+- GPIO5 to MAX485 DI
+- GPIO10 to MAX485 DE+RE
+
+The RS485 RX, TX and DE/RE GPIOs can be changed in the HeidelBridge web interface
+under **RS485 GPIO pins**. Use supported, distinct GPIOs and restart the device
+after changing them. The LilyGo T-CAN485 uses its fixed onboard pin mapping.
+
+## WS2812 Status LEDs
+
+The firmware supports up to eight WS2812 pixels. The default data pin is GPIO6
+on the ESP32-C3 Super Mini and GPIO23 on a generic ESP32. Change the data pin
+and configured pixel count under **Einstellungen > WS2812-LED-Einstellungen**;
+the device restarts to apply them. Connect the strip's DIN through a 330-470
+Ohm series resistor. Power the LEDs from a regulated 5 V supply sized for the
+strip; eight pixels can draw up to about 480 mA at full white. Connect the LED
+supply ground to ESP32 GND. Do not power the strip from an ESP32 GPIO. A
+500-1000 uF capacitor across 5 V and GND near the strip and a 3.3 V-to-5 V data
+level shifter are recommended for reliable operation.
+
+The LED pin must not also be assigned to RS-485. The web settings validate
+this, and the firmware disables LED output rather than interfering with
+wallbox communication if a conflict is found. WS2812 output uses the ESP32 RMT
+peripheral; LED commands are applied from the main loop.
+In automatic mode, only the first pixel is used at the configured brightness
+(default 8%). Set automatic brightness and the Modbus fault blink interval in
+the same settings section. Red pulses for 150 ms after a Modbus connection
+failure; amber means communication or vehicle state is not yet confirmed (or
+the vehicle is connected but waiting), green means charging, and off means the
+wallbox is communicating and no vehicle is connected. Manual web/MQTT control
+uses the configured pixel count. The indicator uses existing Modbus
+transactions; it does not add polling.
+
 ![Hardware connections](/docs/img/hardware_connections.png)
 
 ## Powering the ESP32

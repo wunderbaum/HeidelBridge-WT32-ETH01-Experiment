@@ -20,30 +20,465 @@
 
 .hb-banner {
   display: flex;
-  justify-content: center;
   align-items: center;
-  margin-bottom: 12px;
-  margin-top: 8px;
-  padding-left: 16px;
+  gap: 14px;
+  max-width: 760px;
+  margin: 20px auto 18px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: linear-gradient(130deg, #302a78, #7776d6);
+  box-shadow: 0 12px 30px rgba(48, 42, 120, 0.22);
 }
 
 .hb-banner-headline {
-  color: #646baf;
-  font-size: 2.4em;
+  color: #fff;
+  font-size: 2em;
   font-weight: 400;
-  margin-left: 10px;
-  margin-top: 12px;
-  margin-right: 6px;
+  margin: 0;
 }
 
 .hb-banner-image {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
   object-fit: cover;
 }
 
-h3{
-  margin-top: 16px;
+.hb-banner-subtitle {
+  margin: 2px 0 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.9rem;
+}
+
+.page-intro {
+  color: var(--pico-muted-color);
+  text-align: center;
+  margin: 0 0 22px;
+}
+
+.section-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 8px 0;
+  background: var(--pico-background-color);
+}
+
+.section-tab {
+  flex: 1;
+  min-height: 48px;
+  margin: 0;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--pico-primary);
+}
+
+.section-tab[aria-selected="true"] {
+  border-color: #3f398d;
+  background: #3f398d;
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(63, 57, 141, 0.2);
+}
+
+.section-panel[hidden] {
+  display: none;
+}
+
+.charging-current-value {
+  display: block;
+  margin: 0.5rem 0;
+  color: var(--pico-primary);
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+#charging-current-limit {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0;
+}
+
+.charging-current-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -0.5rem;
+  color: var(--pico-muted-color);
+  font-size: 0.875rem;
+}
+
+.charging-step-controls {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.charging-step-controls > button {
+  min-height: 44px;
+  margin: 0;
+  padding: 4px;
+  font-size: 1.35rem;
+}
+
+.charging-step-size > small {
+  display: block;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.charging-step-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.charging-step-option {
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 4px;
+  font-size: 0.9rem;
+}
+
+.charging-step-option[aria-pressed="true"] {
+  border-color: #3f398d;
+  background-color: #3f398d;
+  color: #fff;
+}
+
+.wallbox-data-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.led-control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.led-control-grid > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+}
+
+.led-control-grid > label input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+
+.led-control-grid > div {
+  min-width: 0;
+}
+
+#led-color {
+  width: 100%;
+  min-height: 48px;
+  padding: 5px;
+}
+
+#led-brightness {
+  display: block;
+  width: 100%;
+  margin: 0.5rem 0;
+}
+
+#led-brightness-value {
+  display: block;
+  color: var(--pico-primary);
+  font-weight: 600;
+}
+
+.wallbox-visualization {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.wallbox-visual-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 12px;
+  background: var(--pico-background-color);
+}
+
+.visual-card-heading,
+.phase-current-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.visual-card-heading {
+  margin-bottom: 8px;
+}
+
+.visual-card-heading h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.visual-card-heading > span {
+  flex: 0 0 auto;
+  color: var(--pico-muted-color);
+  font-size: 0.8rem;
+}
+
+.power-chart-wrap {
+  position: relative;
+  min-height: 180px;
+}
+
+#power-history-chart {
+  display: block;
+  width: 100%;
+  height: 180px;
+}
+
+.chart-empty {
+  position: absolute;
+  inset: 50% 8px auto;
+  margin: 0;
+  color: var(--pico-muted-color);
+  text-align: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.wallbox-visual-card > small {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.phase-current-list {
+  display: grid;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.phase-current-label {
+  margin-bottom: 5px;
+  font-size: 0.9rem;
+}
+
+.phase-current-label span {
+  color: var(--pico-muted-color);
+}
+
+.phase-current-label output {
+  font-weight: 600;
+}
+
+.phase-current-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--pico-muted-border-color);
+}
+
+.phase-current-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7776d6, #3f398d);
+  transition: width 180ms ease-out;
+}
+
+.wallbox-data-grid > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 12px;
+}
+
+.wallbox-data-grid dt {
+  color: var(--pico-muted-color);
+  font-size: 0.875rem;
+}
+
+.wallbox-data-grid dd {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+main.container {
+  max-width: 760px;
+}
+
+.settings-card,
+#charging-controls {
+  padding: 20px;
+  margin-bottom: 18px;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 16px;
+  background: var(--pico-card-background-color, var(--pico-background-color));
+  box-shadow: 0 8px 24px rgba(25, 30, 60, 0.08);
+}
+
+.settings-card h2,
+#charging-controls h2 {
+  margin: 0 0 14px;
+  color: #646baf;
+  font-size: 1.35rem;
+}
+
+.settings-card h3 {
+  margin-top: 10px;
+  font-size: 1rem;
+}
+
+#charging-state {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(100, 107, 175, 0.1);
+}
+
+input,
+select {
+  border-radius: 10px;
+}
+
+button.hb-block-button {
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+button.hb-block-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(63, 57, 141, 0.2);
+}
+
+.hb-link-button {
+  color: #fff;
+  text-decoration: none;
+}
+
+.hb-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .hb-banner {
+    margin: 10px 12px 14px;
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .hb-banner-headline {
+    font-size: 1.55em;
+  }
+
+  .settings-card,
+  #charging-controls {
+    padding: 16px 14px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+  }
+
+  .wallbox-visualization {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .wallbox-visual-card {
+    padding: 12px;
+  }
+
+  .led-control-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  main.container {
+    padding-inline: 12px;
+  }
+
+  .page-intro {
+    font-size: 0.98rem;
+    line-height: 1.45;
+  }
+
+  .section-tabs {
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 6px 0;
+  }
+
+  .section-tab {
+    min-height: 48px;
+    padding: 10px 8px;
+    font-size: 1rem;
+  }
+
+  .settings-card h2,
+  #charging-controls h2 {
+    font-size: 1.2rem;
+  }
+
+  .settings-card h3 {
+    margin-top: 16px;
+  }
+
+  label,
+  legend {
+    font-size: 1rem;
+  }
+
+  input:not([type="checkbox"]),
+  select {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    margin: 0;
+  }
+
+  .hb-checkbox-label,
+  label[for="standby-enabled"] {
+    min-height: 48px;
+  }
+
+  button.hb-block-button,
+  a.hb-block-button {
+    min-height: 48px;
+    justify-content: center;
+    padding: 12px 16px;
+    font-size: 1rem;
+  }
+
+  #gpio-help,
+  #energy-meter-info,
+  #charging-controls > small {
+    display: block;
+    line-height: 1.5;
+  }
+
+  .spacer {
+    margin-bottom: 10px;
+  }
 }
 
 .spacer {

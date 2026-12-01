@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <ESPmDNS.h>
 #include "../../Configuration/Constants.h"
 #include "../../Configuration/Settings.h"
 #include "WifiConnection.h"
@@ -9,6 +10,36 @@
 namespace WifiConnection
 {
     bool gReconnect = true;
+    bool gMdnsStarted = false;
+
+    void StopMdns()
+    {
+        if (gMdnsStarted)
+        {
+            MDNS.end();
+            gMdnsStarted = false;
+        }
+    }
+
+    void StartMdns()
+    {
+        StopMdns();
+        const Settings *settings = Settings::Instance();
+        if (!settings->IsMdnsEnabled)
+        {
+            return;
+        }
+
+        if (!MDNS.begin(settings->MdnsHostname.c_str()))
+        {
+            Logger::Error("Failed to start mDNS responder for %s.local", settings->MdnsHostname.c_str());
+            return;
+        }
+
+        MDNS.addService("http", "tcp", Constants::WebServer::Port);
+        gMdnsStarted = true;
+        Logger::Info("mDNS HTTP service available at http://%s.local/", settings->MdnsHostname.c_str());
+    }
 
     void WiFiStationConnected(WiFiEvent_t event, WiFiEventInfo_t info)
     {
@@ -19,10 +50,12 @@ namespace WifiConnection
     {
         Logger::Info("WiFi connected");
         Logger::Info("IP address: %s", WiFi.localIP().toString().c_str());
+        StartMdns();
     }
 
     void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info)
     {
+        StopMdns();
         Logger::Warning("Disconnected from WiFi access point");
         Logger::Warning("WiFi lost connection. Reason: %d", info.wifi_sta_disconnected.reason);
         Logger::Warning("Trying to reconnect");

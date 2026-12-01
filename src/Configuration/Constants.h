@@ -93,6 +93,8 @@ namespace Constants
     {
         constexpr bool Enabled = true;
         constexpr uint16_t Port = 80;
+        constexpr uint16_t WallboxDataPollIntervalMs = 500;
+        constexpr uint32_t WallboxDataRequestTimeoutMs = 15000;
         extern const char* CaptivePortalName;
         extern const char* LocalIpUrl;
     };

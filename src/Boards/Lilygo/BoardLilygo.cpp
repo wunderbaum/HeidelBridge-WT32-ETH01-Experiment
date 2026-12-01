@@ -1,3 +1,4 @@
+#ifndef BOARD_ESP32C3
 #include <Arduino.h>
 #include "Components/Logger/Logger.h"
 #include "../Board.h"
@@ -51,3 +52,4 @@ void BoardLilygo::Print()
 {
   Logger::Print("LILYGO T-CAN485");
 }
+#endif

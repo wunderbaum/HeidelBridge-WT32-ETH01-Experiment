@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 
 <head>
     <meta charset="utf-8">
@@ -7,6 +7,7 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="stylesheet" href="pico.violet.min.css" />
     <link rel="stylesheet" href="heidelbridge.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
     <title>HeidelBridge</title>
@@ -15,58 +16,273 @@
 <body>
 
     <div class="hb-banner">
-        <img class="hb-banner-image" src="blueberry.svg" />
-        <h1 class="hb-banner-headline">HeidelBridge</h1>
+        <img class="hb-banner-image" src="favicon.svg" alt="HeidelBridge" />
+        <div>
+            <h1 class="hb-banner-headline">HeidelBridge</h1>
+            <p class="hb-banner-subtitle">Clever laden. Gut vernetzt.</p>
+        </div>
     </div>
 
     <main class="container">
 
-        <h3>Device Name</h3>
+        <p class="page-intro">Wallbox steuern und HeidelBridge einrichten – alles an einem Ort.</p>
 
-        <input type="text" id="device-name" name="device-name" value="HeidelBridge" />
+        <nav class="section-tabs" role="tablist" aria-label="Bereiche">
+            <button type="button" class="section-tab" id="control-tab" role="tab"
+                aria-selected="true" aria-controls="control-panel" tabindex="0">Steuerung</button>
+            <button type="button" class="section-tab" id="wallbox-data-tab" role="tab"
+                aria-selected="false" aria-controls="wallbox-data-panel" tabindex="-1">Messwerte</button>
+            <button type="button" class="section-tab" id="configuration-tab" role="tab"
+                aria-selected="false" aria-controls="configuration-panel" tabindex="-1">Einstellungen</button>
+        </nav>
 
+        <section id="control-panel" class="section-panel" role="tabpanel" aria-labelledby="control-tab">
+            <section id="charging-controls">
+                <h2>Ladesteuerung</h2>
+            <p id="charging-state">Wallbox-Status wird geladen …</p>
 
-        <h3>Hardware</h3>
+            <fieldset>
+                <legend>Ladestrom</legend>
+                <label for="charging-current-limit">Manuelle Ladestromgrenze (6 bis 16 A)</label>
+                <output id="charging-current-value" class="charging-current-value" for="charging-current-limit">6,0 A</output>
+                <input type="range" id="charging-current-limit" min="6" max="16" step="0.1" value="6" />
+                <div class="charging-current-scale" aria-hidden="true">
+                    <span>6 A</span>
+                    <span>16 A</span>
+                </div>
+                <div class="charging-step-controls">
+                    <button type="button" class="secondary charging-current-adjust"
+                        aria-label="Ladestrom um die Schrittweite verringern"
+                        onclick="adjustChargingCurrent(-1);">−</button>
+                    <div class="charging-step-size" role="group" aria-label="Schrittweite">
+                        <small>Schrittweite</small>
+                        <div class="charging-step-options">
+                            <button type="button" class="secondary charging-step-option" data-step="0.5"
+                                aria-pressed="false" onclick="selectChargingStep(this);">0,5 A</button>
+                            <button type="button" class="secondary charging-step-option" data-step="1"
+                                aria-pressed="true" onclick="selectChargingStep(this);">1 A</button>
+                            <button type="button" class="secondary charging-step-option" data-step="2"
+                                aria-pressed="false" onclick="selectChargingStep(this);">2 A</button>
+                        </div>
+                    </div>
+                    <button type="button" class="secondary charging-current-adjust"
+                        aria-label="Ladestrom um die Schrittweite erhöhen"
+                        onclick="adjustChargingCurrent(1);">+</button>
+                </div>
+                <button type="button" class="hb-block-button" onclick="setChargingCurrent();">Ladestrom einstellen</button>
+                <button type="button" class="hb-block-button secondary" onclick="stopCharging();">Laden stoppen (0 A)</button>
+            </fieldset>
 
-        <select id="board-type" name="board-type">
-            <option value="generic">Generic ESP32 + MAX485</option>
-            <option value="lilygo">LilyGo T-CAN485</option>
-        </select>
-        
+            <label for="standby-enabled">
+                <input type="checkbox" id="standby-enabled" />
+                Standby der Wallbox zulassen
+            </label>
+            <small>Die Änderungen gelten sofort, werden aber nicht als Startwerte gespeichert.</small>
+            <small>Änderungen über evcc oder Home Assistant werden hier automatisch angezeigt.</small>
+            </section>
 
-        <h3>WiFi Connection</h3>
+            <section id="led-controls" class="settings-card">
+                <h2>WS2812-Statusanzeige</h2>
+                <p id="led-status" role="status">LED-Status wird geladen …</p>
+                <small>Automatisch: eine LED mit einstellbarer Helligkeit (Standard 8 %). Rot blinkt kurz bei Modbusstörung, Gelb = wartet/unklar, Grün = lädt, aus = kein Fahrzeug.</small>
+                <div class="led-control-grid">
+                    <label for="led-on">
+                        <input type="checkbox" id="led-on" class="led-manual-on" />
+                        LEDs einschalten
+                    </label>
+                    <div>
+                        <label for="led-color">Farbe</label>
+                        <input type="color" id="led-color" class="led-manual-color" value="#00ff00" />
+                    </div>
+                    <div>
+                        <label for="led-brightness">Helligkeit</label>
+                        <output id="led-brightness-value" class="led-manual-brightness-value" for="led-brightness">25 %</output>
+                        <input type="range" id="led-brightness" class="led-manual-brightness" min="0" max="100" step="1" value="25" />
+                    </div>
+                </div>
+                <button type="button" class="hb-block-button" onclick="applyLedSettings();">Manuelle Farbe übernehmen</button>
+                <button type="button" class="hb-block-button secondary" onclick="enableLedAutoMode();">Automatische Statusanzeige</button>
+                <small>LED-Anzahl und GPIO werden unter Einstellungen festgelegt. Manuelle Farbe und Helligkeit nutzen alle konfigurierten LEDs und bleiben aktiv, bis du die Automatik wieder einschaltest.</small>
+            </section>
+        </section>
 
-        <input type="text" id="wifi-ssid" name="wifi-ssid" placeholder="Network name (SSID)" />
-        <input type="password" id="wifi-password" name="wifi-password" placeholder="Password" />
+        <section id="wallbox-data-panel" class="section-panel" role="tabpanel"
+            aria-labelledby="wallbox-data-tab" hidden>
+            <section id="wallbox-data" class="settings-card">
+                <h2>Messwerte der Wallbox</h2>
+                <p id="vehicle-state">Fahrzeugstatus wird geladen …</p>
+                <div class="wallbox-visualization">
+                    <section class="wallbox-visual-card" aria-labelledby="power-history-title">
+                        <div class="visual-card-heading">
+                            <h3 id="power-history-title">Ladeleistung im Verlauf</h3>
+                            <span>Letzte 10 Min.</span>
+                        </div>
+                        <div class="power-chart-wrap">
+                            <canvas id="power-history-chart" role="img"
+                                aria-label="Verlauf der Ladeleistung der letzten zehn Minuten"></canvas>
+                            <p id="power-history-empty" class="chart-empty" aria-live="polite">Warte auf Messwerte …</p>
+                        </div>
+                        <small>Der Verlauf bleibt im Browser und nutzt die vorhandenen Messwert-Abfragen.</small>
+                    </section>
+                    <section class="wallbox-visual-card" aria-labelledby="phase-current-title">
+                        <div class="visual-card-heading">
+                            <h3 id="phase-current-title">Phasenströme</h3>
+                            <span>0–16 A</span>
+                        </div>
+                        <div class="phase-current-list">
+                            <div class="phase-current-row">
+                                <div class="phase-current-label"><span>L1</span><output id="visual-current-phase1">–</output></div>
+                                <div class="phase-current-track" role="meter" aria-label="Strom Phase L1"
+                                    aria-valuemin="0" aria-valuemax="16" aria-valuenow="0"
+                                    aria-valuetext="Nicht verfügbar"><span id="phase-current-bar-1"></span></div>
+                            </div>
+                            <div class="phase-current-row">
+                                <div class="phase-current-label"><span>L2</span><output id="visual-current-phase2">–</output></div>
+                                <div class="phase-current-track" role="meter" aria-label="Strom Phase L2"
+                                    aria-valuemin="0" aria-valuemax="16" aria-valuenow="0"
+                                    aria-valuetext="Nicht verfügbar"><span id="phase-current-bar-2"></span></div>
+                            </div>
+                            <div class="phase-current-row">
+                                <div class="phase-current-label"><span>L3</span><output id="visual-current-phase3">–</output></div>
+                                <div class="phase-current-track" role="meter" aria-label="Strom Phase L3"
+                                    aria-valuemin="0" aria-valuemax="16" aria-valuenow="0"
+                                    aria-valuetext="Nicht verfügbar"><span id="phase-current-bar-3"></span></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <dl class="wallbox-data-grid">
+                    <div><dt>Ladeleistung</dt><dd id="charging-power">–</dd></div>
+                    <div><dt>Failsafe-Ladestrom</dt><dd id="failsafe-current">–</dd></div>
+                    <div><dt>Energiezähler</dt><dd id="energy-meter">–</dd></div>
+                    <div><dt>Zähler-Rohwert</dt><dd id="energy-raw">–</dd></div>
+                    <div><dt>Zählerkorrektur</dt><dd id="energy-offset">–</dd></div>
+                    <div><dt>Strom L1</dt><dd id="current-phase1">–</dd></div>
+                    <div><dt>Strom L2</dt><dd id="current-phase2">–</dd></div>
+                    <div><dt>Strom L3</dt><dd id="current-phase3">–</dd></div>
+                    <div><dt>Spannung L1</dt><dd id="voltage-phase1">–</dd></div>
+                    <div><dt>Spannung L2</dt><dd id="voltage-phase2">–</dd></div>
+                    <div><dt>Spannung L3</dt><dd id="voltage-phase3">–</dd></div>
+                    <div><dt>Temperatur der Platine</dt><dd id="wallbox-temperature">–</dd></div>
+                </dl>
+                <small>Die Werte werden regelmäßig aus der Wallbox ausgelesen.</small>
+            </section>
+        </section>
 
+        <section id="configuration-panel" class="section-panel" role="tabpanel"
+            aria-labelledby="configuration-tab" hidden>
+        <section class="settings-card">
+            <h2>Gerät und Hardware</h2>
+            <label for="device-name">Gerätename</label>
+            <input type="text" id="device-name" name="device-name" value="HeidelBridge" />
 
-        <h3>MQTT</h3>
+            <label for="board-type">Board-Typ</label>
+            <select id="board-type" name="board-type">
+                <option value="generic">ESP32 mit MAX485</option>
+                <option value="lilygo">LilyGo T-CAN485</option>
+            </select>
+        </section>
 
-        <label for="mqtt-enabled" style="margin-bottom: 12px;">
-            <input type="checkbox" id="mqtt-enabled" name="mqtt-enabled" />
-            Enabled
-        </label>
+        <section id="gpio-settings" class="settings-card">
+            <h2>RS-485-Pins (GPIO)</h2>
+            <p>Trage hier die Pins ein, an die dein MAX485 angeschlossen ist. Änderungen gelten nach dem Neustart.</p>
+            <label for="rs485-rx-pin">RX – RO-Ausgang des MAX485</label>
+            <input type="number" id="rs485-rx-pin" min="0" max="39" step="1" inputmode="numeric" required />
+            <label for="rs485-tx-pin">TX – DI-Eingang des MAX485</label>
+            <input type="number" id="rs485-tx-pin" min="0" max="39" step="1" inputmode="numeric" required />
+            <label for="rs485-de-pin">DE/RE – Sende-/Empfangsumschaltung</label>
+            <input type="number" id="rs485-de-pin" min="0" max="39" step="1" inputmode="numeric" required />
+            <small id="gpio-help">Verwende drei unterschiedliche, unterstützte GPIOs. Meide Boot-, USB- und Flash-Pins.</small>
+        </section>
 
-        <fieldset role="group">
-            <input type="text" id="mqtt-server" name="mqtt-server" placeholder="Server" />
-            <input type="number" id="mqtt-port" name="mqtt-port" placeholder="Port" />
-        </fieldset>
+        <section id="led-hardware-settings" class="settings-card">
+            <h2>WS2812-LED-Einstellungen</h2>
+            <p>Diese Werte werden gespeichert und nach dem Neustart verwendet.</p>
+            <label for="led-data-pin">LED-Datenpin (GPIO)</label>
+            <input type="number" id="led-data-pin" min="0" max="39" step="1" inputmode="numeric" required />
+            <small id="led-gpio-help">Der LED-GPIO muss ein freier, unterstützter Ausgang sein und darf nicht für RS-485 verwendet werden.</small>
 
-        <input type="text" id="mqtt-user" name="mqtt-user" placeholder="User name (optional)" />
-        <input type="password" id="mqtt-password" name="mqtt-password" placeholder="Password (optional)" />
+            <label for="led-count">Anzahl angeschlossener LEDs (1–8)</label>
+            <input type="number" id="led-count" min="1" max="8" step="1" inputmode="numeric" required />
 
+            <label for="led-auto-brightness-percent">Automatische Helligkeit</label>
+            <output id="led-auto-brightness-value" for="led-auto-brightness-percent">8 %</output>
+            <input type="range" id="led-auto-brightness-percent" min="1" max="30" step="1" />
 
-        <h3>Energy Meter</h3>
+            <label for="led-fault-interval-s">Intervall für Modbus-Fehlerblinken (Sekunden)</label>
+            <output id="led-fault-interval-value" for="led-fault-interval-s">3 s</output>
+            <input type="range" id="led-fault-interval-s" min="1" max="30" step="1" />
+            <small>Der rote Fehlerblitz dauert 150 ms. Die normale Automatik nutzt nur das erste Pixel; manuelle Steuerung nutzt die konfigurierte LED-Anzahl.</small>
+        </section>
 
-        <input type="number" id="energy-counter-kwh" name="energy-counter-kwh" step="0.01" min="0" placeholder="Counter (kWh)" />
-        <small id="energy-meter-info">The counter is kept monotonic across wallbox power cuts. Change the value only to
-            rebase it, e.g. after a wallbox swap.</small>
+        <section id="led-settings-manual" class="settings-card">
+            <h2>LEDs manuell steuern</h2>
+            <small>Diese Befehle gelten sofort und werden nicht als Startwerte gespeichert.</small>
+            <div class="led-control-grid">
+                <label for="led-settings-on">
+                    <input type="checkbox" id="led-settings-on" class="led-manual-on" />
+                    LEDs einschalten
+                </label>
+                <div>
+                    <label for="led-settings-color">Farbe</label>
+                    <input type="color" id="led-settings-color" class="led-manual-color" value="#00ff00" />
+                </div>
+                <div>
+                    <label for="led-settings-brightness">Helligkeit</label>
+                    <output id="led-settings-brightness-value" class="led-manual-brightness-value" for="led-settings-brightness">8 %</output>
+                    <input type="range" id="led-settings-brightness" class="led-manual-brightness" min="0" max="100" step="1" />
+                </div>
+            </div>
+            <button type="button" class="hb-block-button" onclick="applyLedSettings('led-settings-manual');">Manuelle Farbe übernehmen</button>
+            <button type="button" class="hb-block-button secondary" onclick="enableLedAutoMode();">Automatische Statusanzeige</button>
+        </section>
 
+        <section class="settings-card">
+            <h2>Netzwerk</h2>
+            <h3>WLAN</h3>
+            <label for="wifi-ssid">WLAN-Name (SSID)</label>
+            <input type="text" id="wifi-ssid" name="wifi-ssid" placeholder="WLAN-Name (SSID)" autocomplete="off" />
+            <label for="wifi-password">WLAN-Passwort</label>
+            <input type="password" id="wifi-password" name="wifi-password" placeholder="Passwort" autocomplete="current-password" />
+
+            <h3>mDNS</h3>
+            <label for="mdns-enabled" class="hb-checkbox-label">
+                <input type="checkbox" id="mdns-enabled" name="mdns-enabled" />
+                mDNS aktivieren
+            </label>
+            <label for="mdns-hostname">mDNS-Hostname</label>
+            <input type="text" id="mdns-hostname" name="mdns-hostname" value="heidelbridge"
+                minlength="1" maxlength="63" pattern="[a-z0-9]([a-z0-9-]*[a-z0-9])?"
+                autocapitalize="none" spellcheck="false" required />
+            <small>Erreichbar unter <code>http://&lt;hostname&gt;.local/</code>. Der Name darf Kleinbuchstaben, Ziffern und Bindestriche enthalten; Änderungen gelten nach dem Neustart.</small>
+
+            <h3>MQTT</h3>
+            <label for="mqtt-enabled" class="hb-checkbox-label">
+                <input type="checkbox" id="mqtt-enabled" name="mqtt-enabled" />
+                Aktiviert
+            </label>
+            <label for="mqtt-server">Broker-Adresse</label>
+            <input type="text" id="mqtt-server" name="mqtt-server" placeholder="Broker-Adresse" />
+            <label for="mqtt-port">Port</label>
+            <input type="number" id="mqtt-port" name="mqtt-port" placeholder="Port" inputmode="numeric" />
+            <label for="mqtt-user">Benutzername (optional)</label>
+            <input type="text" id="mqtt-user" name="mqtt-user" placeholder="Benutzername (optional)" autocomplete="username" />
+            <label for="mqtt-password">Passwort (optional)</label>
+            <input type="password" id="mqtt-password" name="mqtt-password" placeholder="Passwort (optional)" autocomplete="current-password" />
+        </section>
+
+        <section class="settings-card">
+            <h2>Energiezähler</h2>
+            <label for="energy-counter-kwh">Zählerstand (kWh)</label>
+            <input type="number" id="energy-counter-kwh" name="energy-counter-kwh" step="0.01" min="0" placeholder="Zählerstand (kWh)" inputmode="decimal" />
+            <small id="energy-meter-info">Der Zählerstand bleibt auch erhalten, wenn die Wallbox stromlos ist. Ändere ihn nur zum Abgleich, zum Beispiel nach einem Wallbox-Tausch.</small>
+        </section>
 
         <p class="spacer"></p>
 
-        <button class="hb-block-button" onclick="writeSettings();">Apply and restart</button>
-        <a href="/update"><button class="hb-block-button">Update firmware...</button></a>
+        <button class="hb-block-button" onclick="writeSettings();">Speichern und neu starten</button>
+        <a class="hb-block-button hb-link-button" href="/update">Firmware aktualisieren …</a>
+        </section>
 
     </main>
 
@@ -74,11 +290,11 @@
     <dialog id="message-box">
         <article>
             <header>
-                <h3 id="message-box-title">Title</h3>
+                <h3 id="message-box-title">Meldung</h3>
             </header>
-            <p id="message-box-text">Text</p>
+            <p id="message-box-text"></p>
             <footer>
-                <button autofocus data-target="message-box" onclick="toggleModal(event)">OK</button>
+                <button autofocus data-target="message-box" onclick="toggleModal(event)">Schließen</button>
             </footer>
         </article>
     </dialog>

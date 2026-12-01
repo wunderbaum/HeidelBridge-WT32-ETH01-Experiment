@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include "ModbusClientRTU.h"
 
 class ModbusRTU
@@ -11,11 +12,20 @@ private:
     ModbusClientRTU* modbusClient = nullptr;
 
 public:
+    enum class ConnectionState : uint8_t
+    {
+        Unknown,
+        Connected,
+        Disconnected
+    };
+
     // Returns the singleton instance of ModbusRTU
     static ModbusRTU *Instance();
 
     // Initializes the ModbusRTU instance
     void Init();
+
+    ConnectionState GetConnectionState() const;
 
     /**
      * Reads multiple registers starting from the specified address.

@@ -5,16 +5,18 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         // Ensure the request was successful
         if (!response.ok) {
-            throw new Error(`HTTP error! Status: ${response.status}`);
+            throw new Error(`HTTP-Fehler ${response.status}`);
         }
 
         // Parse JSON response
         const data = await response.json();
 
         // Update the HTML
-        document.getElementById("version").textContent = `Currently installed: ${data["version"]} (${data["build_date"]})`;
+        document.getElementById("version").textContent =
+            `Installierte Version: ${data["version"]} (Build-Datum: ${data["build_date"]})`;
     } catch (error) {
         console.error(`Error: ${error.message}`);
+        document.getElementById("version").textContent = "Version konnte nicht geladen werden.";
     }
 });
 
@@ -31,7 +33,7 @@ document.getElementById("otaForm").addEventListener("submit", async function (ev
 
     let fileInput = document.getElementById("firmwareFile");
     if (fileInput.files.length === 0) {
-        messageBox("Error", "Please select a firmware file!");
+        messageBox("Fehler", "Bitte wähle zuerst eine Firmware-Datei aus.");
         return;
     }
 
@@ -48,13 +50,13 @@ document.getElementById("otaForm").addEventListener("submit", async function (ev
 
         if (response.ok) {
             closeModal("busy-box");
-            messageBox("Success", "The firmware was updated successfully. The device will now reboot.");
+            messageBox("Update erfolgreich", "Die Firmware wurde aktualisiert. Das Gerät startet jetzt neu.");
         } else {
             closeModal("busy-box");
-            messageBox("Error", "The firmware update failed.");
+            messageBox("Update fehlgeschlagen", "Die Firmware konnte nicht aktualisiert werden. Prüfe die Datei und versuche es erneut.");
         }
     } catch (error) {
         closeModal("busy-box");
-        messageBox("Error", error.message);
+        messageBox("Fehler", "Die Verbindung zum Gerät ist fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.");
     }
 });

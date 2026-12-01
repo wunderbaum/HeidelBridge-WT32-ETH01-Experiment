@@ -41,7 +41,7 @@ public:
     // Returns the current failsafe current in Amperes
     virtual float GetFailsafeCurrent() = 0;
 
-    // Returns the current charging power in kilowatts
+    // Returns the current charging power in watts
     virtual float GetChargingPower() = 0;
 
     // Returns the current temperature in degrees Celsius

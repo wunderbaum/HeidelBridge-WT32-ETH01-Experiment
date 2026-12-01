@@ -5,8 +5,10 @@
 #include "Configuration/Version.h"
 #include "Components/Logger/Logger.h"
 #include "Components/Statistics/Statistics.h"
+#include "Components/LED/LEDController.h"
 #include "Components/WiFi/WifiConnection.h"
 #include "Components/WiFi/WifiManager.h"
+#include "Components/WiFi/WebServer.h"
 #include "Components/Modbus/ModbusRTU.h"
 #include "Components/Modbus/ModbusTCP.h"
 #include "Components/Wallbox/DummyWallbox.h"
@@ -50,6 +52,8 @@ void setup()
   Logger::Print("Used hardware board:");
   board->Print();
   board->Init();
+
+  LEDController::Init();
 
   // Make sure WiFi connection is up and running
   WifiManager::Instance()->Start();
@@ -106,6 +110,23 @@ void loop()
       MQTTManager::Update();
     }
   }
+
+  WebServer::Instance()->ProcessEvents();
+  WebServer::Instance()->RefreshChargingState();
+#ifndef DUMMY_WALLBOX
+  static ModbusRTU::ConnectionState previousModbusState = ModbusRTU::ConnectionState::Unknown;
+  static bool hasPreviousModbusState = false;
+  const ModbusRTU::ConnectionState modbusState = ModbusRTU::Instance()->GetConnectionState();
+  if (!hasPreviousModbusState || modbusState != previousModbusState)
+  {
+    LEDController::UpdateModbusStatus(
+        modbusState != ModbusRTU::ConnectionState::Unknown,
+        modbusState == ModbusRTU::ConnectionState::Connected);
+    previousModbusState = modbusState;
+    hasPreviousModbusState = true;
+  }
+#endif
+  LEDController::ProcessEvents();
 
   WifiManager::Instance()->Update();
 
