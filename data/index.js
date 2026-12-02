@@ -101,11 +101,17 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
 
     loadChargingState();
+    loadSystemStatus();
     window.setInterval(() => {
         if (!document.hidden && !chargingControlPending) {
             loadChargingState();
         }
     }, 3000);
+    window.setInterval(() => {
+        if (!document.hidden) {
+            loadSystemStatus();
+        }
+    }, 5000);
     try {
         // Call the API on the same server
         const response = await fetch("/api/settings_read");
@@ -149,18 +155,27 @@ document.addEventListener("DOMContentLoaded", async function () {
             document.getElementById(id).max = data["gpio-max"];
         });
         const updateGpioSettings = () => {
-            const isConfigurable = data["is-esp32c3"] || document.getElementById("board-type").value !== "lilygo";
+            const isWt32Eth01 = data["is-wt32-eth01"];
+            const boardType = document.getElementById("board-type");
+            const isConfigurable = isWt32Eth01 || data["is-esp32c3"] || boardType.value !== "lilygo";
+            document.querySelector('label[for="board-type"]').hidden = isWt32Eth01;
+            boardType.hidden = isWt32Eth01;
+            document.getElementById("network-mode-help").hidden = !isWt32Eth01;
             updateGpioSettingsVisibility(isConfigurable);
-            document.getElementById("gpio-help").textContent = data["is-esp32c3"]
-                ? "Geeignete ESP32-C3-GPIOs: 0, 1, 3, 4, 5, 6, 7 und 10. Meide GPIO 2, 8 und 9 (Boot-Pins) sowie USB- und Flash-Pins."
-                : "Geeignete ESP32-Ausgangs-GPIOs: 4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32 und 33. Für RX sind zusätzlich GPIO 34, 35, 36 und 39 möglich.";
-            const ledPinSupported = data["is-esp32c3"] || document.getElementById("board-type").value !== "lilygo";
+            document.getElementById("gpio-help").textContent = isWt32Eth01
+                ? "WT32-ETH01: GPIO 4, 14, 15, 17 und 33 sind geeignete Ausgänge; GPIO 5, 35, 36 und 39 eignen sich für RX. Die Ethernet-Pins sind reserviert."
+                : data["is-esp32c3"]
+                    ? "Geeignete ESP32-C3-GPIOs: 0, 1, 3, 4, 5, 6, 7 und 10. Meide GPIO 2, 8 und 9 (Boot-Pins) sowie USB- und Flash-Pins."
+                    : "Geeignete ESP32-Ausgangs-GPIOs: 4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32 und 33. Für RX sind zusätzlich GPIO 34, 35, 36 und 39 möglich.";
+            const ledPinSupported = isWt32Eth01 || data["is-esp32c3"] || boardType.value !== "lilygo";
             document.getElementById("led-data-pin").disabled = !ledPinSupported;
             document.getElementById("led-gpio-help").textContent = !ledPinSupported
                 ? "WS2812-Ausgabe ist für das LilyGo T-CAN485 derzeit nicht verfügbar."
-                : data["is-esp32c3"]
-                    ? "ESP32-C3-Ausgänge: GPIO 0, 1, 3, 4, 5, 6, 7 oder 10. Nicht mit RS-485 belegen."
-                    : "ESP32-Ausgänge: GPIO 4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32 oder 33. Nicht mit RS-485 belegen.";
+                : isWt32Eth01
+                    ? "WT32-ETH01-Ausgänge: GPIO 4, 14, 15, 17 oder 33. Ethernet-Pins nicht verwenden und nicht mit RS-485 teilen."
+                    : data["is-esp32c3"]
+                        ? "ESP32-C3-Ausgänge: GPIO 0, 1, 3, 4, 5, 6, 7 oder 10. Nicht mit RS-485 belegen."
+                        : "ESP32-Ausgänge: GPIO 4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32 oder 33. Nicht mit RS-485 belegen.";
         };
         updateGpioSettings();
         document.getElementById("board-type").addEventListener("change", updateGpioSettings);
@@ -198,6 +213,116 @@ function selectSection(tab, focus = false) {
 
 function updateGpioSettingsVisibility(isConfigurable) {
     document.getElementById("gpio-settings").hidden = !isConfigurable;
+}
+
+async function loadSystemStatus() {
+    try {
+        const response = await fetch("/api/system_status", { cache: "no-store" });
+        if (!response.ok) {
+            throw new Error(`HTTP-Fehler ${response.status}`);
+        }
+        const status = await response.json();
+        updateNetworkIndicator(status);
+        document.getElementById("system-wifi-status").textContent =
+            status["network-connected"]
+                ? `Verbunden (${status["network-interface"]})`
+                : "Nicht verbunden";
+        document.getElementById("system-wifi-ssid").textContent =
+            status["wifi-ssid"] || "–";
+        document.getElementById("system-wifi-rssi").textContent =
+            status["wifi-connected"] ? `${Number(status["wifi-rssi-dbm"])} dBm` : "–";
+        document.getElementById("system-ip-address").textContent =
+            status["ip-address"] || "–";
+        document.getElementById("system-uptime").textContent =
+            formatUptime(Number(status["uptime-s"]));
+        document.getElementById("system-wifi-disconnects").textContent =
+            Number(status["wifi-disconnects"]).toLocaleString("de-DE");
+        document.getElementById("system-mqtt-disconnects").textContent =
+            Number(status["mqtt-disconnects"]).toLocaleString("de-DE");
+        document.getElementById("system-modbus-read-errors").textContent =
+            Number(status["modbus-read-errors"]).toLocaleString("de-DE");
+        document.getElementById("system-modbus-write-errors").textContent =
+            Number(status["modbus-write-errors"]).toLocaleString("de-DE");
+        document.getElementById("system-free-heap").textContent =
+            formatBytes(Number(status["free-heap-bytes"]));
+        document.getElementById("system-min-free-heap").textContent =
+            formatBytes(Number(status["minimum-free-heap-bytes"]));
+    } catch (error) {
+        updateNetworkIndicator(null);
+        document.getElementById("system-wifi-status").textContent = "Nicht verfügbar";
+        console.error(`Error: ${error.message}`);
+    }
+}
+
+function updateNetworkIndicator(status) {
+    const indicator = document.getElementById("network-indicator");
+    const label = document.getElementById("network-status-label");
+    const connected = status?.["network-connected"] === true;
+    const interfaceName = status?.["network-interface"];
+    const iconName = !status
+        ? "unknown"
+        : !connected
+            ? "disconnected"
+            : interfaceName === "Ethernet"
+                ? "ethernet"
+                : "wifi";
+    const labelText = !status
+        ? "Status unbekannt"
+        : !connected
+            ? "Nicht verbunden"
+            : iconName === "ethernet"
+                ? "Ethernet"
+                : "WLAN";
+    const details = [`Netzwerk: ${labelText}`];
+    if (connected && interfaceName === "WLAN" && status["wifi-ssid"]) {
+        details.push(`SSID: ${status["wifi-ssid"]}`);
+    }
+    if (connected && interfaceName === "WLAN" && status["wifi-connected"] === true) {
+        const rssi = Number(status["wifi-rssi-dbm"]);
+        if (Number.isFinite(rssi)) {
+            details.push(`Signal: ${rssi} dBm`);
+        }
+    }
+    if (connected && status["ip-address"] && status["ip-address"] !== "0.0.0.0") {
+        details.push(`IP: ${status["ip-address"]}`);
+    }
+    const tooltip = details.join("\n");
+
+    indicator.dataset.state = !status ? "unknown" : connected ? "connected" : "disconnected";
+    indicator.setAttribute("aria-label", tooltip.replace(/\n/g, ", "));
+    indicator.title = tooltip;
+    label.textContent = labelText;
+    ["ethernet", "wifi", "disconnected", "unknown"].forEach(name => {
+        const icon = document.getElementById(`network-icon-${name}`);
+        if (name === iconName) {
+            icon.removeAttribute("hidden");
+        } else {
+            icon.setAttribute("hidden", "");
+        }
+    });
+}
+
+function formatUptime(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) {
+        return "–";
+    }
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor((seconds % 86400) / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    if (days > 0) {
+        return `${days} d ${hours} h ${minutes} min`;
+    }
+    if (hours > 0) {
+        return `${hours} h ${minutes} min`;
+    }
+    return `${minutes} min`;
+}
+
+function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) {
+        return "–";
+    }
+    return `${bytes.toLocaleString("de-DE")} Byte`;
 }
 
 async function loadChargingState() {
@@ -527,8 +652,9 @@ async function sendLedCommand(command) {
             throw new Error(result.message || `HTTP-Fehler ${response.status}`);
         }
         ledControlsDirty = false;
-        await new Promise(resolve => setTimeout(resolve, 150));
-        await loadChargingState();
+        window.setTimeout(() => {
+            void loadChargingState();
+        }, 100);
     } catch (error) {
         messageBox("LED-Steuerung fehlgeschlagen", error.message);
     } finally {

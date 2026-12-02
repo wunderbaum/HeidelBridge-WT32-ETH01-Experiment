@@ -1,8 +1,10 @@
 #include <Arduino.h>
 #include <atomic>
+#include <cmath>
 #include <driver/rmt.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
+#include <freertos/task.h>
 #include "../../Configuration/Settings.h"
 #include "../Logger/Logger.h"
 #include "LEDController.h"
@@ -17,6 +19,10 @@ namespace
     constexpr uint16_t OneLowTicks = 16;
     constexpr uint16_t ResetLowTicks = 3000;
     constexpr uint32_t ModbusFaultBlinkDurationMs = 150;
+    constexpr uint32_t ChargingPulsePeriodMs = 2400;
+    constexpr uint8_t ChargingPulseMinimumLevel = 16;
+    constexpr float TwoPi = 6.28318530718f;
+    constexpr UBaseType_t LedTaskPriority = tskIDLE_PRIORITY + 1;
 
     constexpr rmt_channel_t LedRmtChannel = RMT_CHANNEL_0;
     constexpr size_t BitsPerLed = 24;
@@ -25,14 +31,32 @@ namespace
     QueueHandle_t gCommandQueue{};
     LEDController::State gState{};
     std::atomic<bool> gReady{false};
+    std::atomic<bool> gRenderRequested{false};
     bool gHasModbusStatus{};
     bool gModbusConnected{};
     uint32_t gModbusFaultSinceMs{};
     bool gLastRenderedModbusFault{};
     bool gLastRenderedFaultPulseOn{};
+    uint8_t gLastRenderedChargingPulseLevel{255};
     VehicleState gVehicleState{VehicleState::Disconnected};
     bool gHasVehicleState{};
     portMUX_TYPE gStateMux = portMUX_INITIALIZER_UNLOCKED;
+
+    struct ModbusStatusSnapshot
+    {
+        bool known;
+        bool connected;
+        uint32_t faultSinceMs;
+    };
+
+    ModbusStatusSnapshot GetModbusStatusSnapshot()
+    {
+        ModbusStatusSnapshot status;
+        portENTER_CRITICAL(&gStateMux);
+        status = {gHasModbusStatus, gModbusConnected, gModbusFaultSinceMs};
+        portEXIT_CRITICAL(&gStateMux);
+        return status;
+    }
 
     bool IsPinConflict()
     {
@@ -46,6 +70,8 @@ namespace
     {
 #if defined(BOARD_ESP32C3)
         constexpr uint8_t outputPins[] = {0, 1, 3, 4, 5, 6, 7, 10};
+#elif defined(BOARD_WT32_ETH01)
+        constexpr uint8_t outputPins[] = {4, 14, 15, 17, 33};
 #else
         constexpr uint8_t outputPins[] = {4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33};
 #endif
@@ -63,46 +89,26 @@ namespace
     {
         gState.brightness = static_cast<uint8_t>(
             (Settings::Instance()->LedAutoBrightnessPercent * 255 + 50) / 100);
-        if (!gHasModbusStatus)
-        {
-            gState.on = true;
-            gState.red = 255;
-            gState.green = 96;
-            gState.blue = 0;
-        }
-        else if (!gModbusConnected)
+        if (gHasModbusStatus && !gModbusConnected)
         {
             gState.on = true;
             gState.red = 255;
             gState.green = 0;
             gState.blue = 0;
         }
-        else if (!gHasVehicleState || gVehicleState == VehicleState::Connected)
-        {
-            gState.on = true;
-            gState.red = 255;
-            gState.green = 96;
-            gState.blue = 0;
-        }
-        else if (gVehicleState == VehicleState::Charging)
+        else if (gHasModbusStatus && gModbusConnected &&
+                 gHasVehicleState && gVehicleState == VehicleState::Charging)
         {
             gState.on = true;
             gState.red = 0;
             gState.green = 255;
             gState.blue = 0;
         }
-        else if (gVehicleState == VehicleState::Disconnected)
+        else
         {
             gState.on = false;
             gState.red = 0;
             gState.green = 0;
-            gState.blue = 0;
-        }
-        else
-        {
-            gState.on = true;
-            gState.red = 255;
-            gState.green = 96;
             gState.blue = 0;
         }
     }
@@ -120,10 +126,28 @@ namespace
         }
     }
 
-    esp_err_t SendState(const LEDController::State &state, bool automaticPixelEnabled)
+    bool IsChargingPulse(const LEDController::State &state)
+    {
+        return state.mode == LEDController::Mode::Automatic &&
+               state.on && state.red == 0 && state.green > 0 && state.blue == 0;
+    }
+
+    uint8_t GetChargingPulseLevel(uint32_t now)
+    {
+        const float phase = static_cast<float>(now % ChargingPulsePeriodMs) /
+                            static_cast<float>(ChargingPulsePeriodMs);
+        const float pulse = 0.5f - 0.5f * std::cos(phase * TwoPi);
+        const float level = ChargingPulseMinimumLevel +
+                            pulse * (255 - ChargingPulseMinimumLevel);
+        return static_cast<uint8_t>(level + 0.5f);
+    }
+
+    esp_err_t SendState(const LEDController::State &state, bool automaticPixelEnabled,
+                        uint8_t chargingPulseLevel)
     {
         size_t itemIndex = 0;
         const uint8_t configuredLedCount = Settings::Instance()->LedCount;
+        const bool chargingPulse = IsChargingPulse(state);
         for (uint8_t pixel = 0; pixel < MaxLedCount; ++pixel)
         {
             const bool pixelConfigured = pixel < configuredLedCount;
@@ -134,9 +158,14 @@ namespace
             const uint8_t red = pixelOn
                 ? static_cast<uint8_t>((static_cast<uint16_t>(state.red) * state.brightness + 127) / 255)
                 : 0;
-            const uint8_t green = pixelOn
+            uint8_t green = pixelOn
                 ? static_cast<uint8_t>((static_cast<uint16_t>(state.green) * state.brightness + 127) / 255)
                 : 0;
+            if (chargingPulse && pixel == 0)
+            {
+                green = static_cast<uint8_t>(
+                    (static_cast<uint16_t>(green) * chargingPulseLevel + 127) / 255);
+            }
             const uint8_t blue = pixelOn
                 ? static_cast<uint8_t>((static_cast<uint16_t>(state.blue) * state.brightness + 127) / 255)
                 : 0;
@@ -168,28 +197,41 @@ namespace
         portEXIT_CRITICAL(&gStateMux);
     }
 
-    void RenderState(const LEDController::State &state)
+    void RenderState(const LEDController::State &state, uint32_t now)
     {
         if (!gReady.load())
         {
             return;
         }
 
+        const ModbusStatusSnapshot modbusStatus = GetModbusStatusSnapshot();
         const bool modbusFault = state.mode == LEDController::Mode::Automatic &&
-                                 gHasModbusStatus && !gModbusConnected;
+                                 modbusStatus.known && !modbusStatus.connected;
         const uint32_t blinkPeriodMs =
             static_cast<uint32_t>(Settings::Instance()->LedFaultBlinkIntervalSeconds) * 1000;
         const bool faultPulseOn = modbusFault &&
-                                  (millis() - gModbusFaultSinceMs) % blinkPeriodMs <
+                                  (now - modbusStatus.faultSinceMs) % blinkPeriodMs <
                                       ModbusFaultBlinkDurationMs;
         gLastRenderedModbusFault = modbusFault;
         gLastRenderedFaultPulseOn = faultPulseOn;
-        ReportTransmissionResult(SendState(state, !modbusFault || faultPulseOn));
+        const uint8_t chargingPulseLevel = IsChargingPulse(state)
+                                               ? GetChargingPulseLevel(now)
+                                               : 255;
+        gLastRenderedChargingPulseLevel = chargingPulseLevel;
+        ReportTransmissionResult(SendState(state, !modbusFault || faultPulseOn, chargingPulseLevel));
+    }
+
+    void LEDTask(void *)
+    {
+        for (;;)
+        {
+            LEDController::ProcessEvents();
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
     }
 
     void ApplyCommand(const LEDController::Command &command)
     {
-        LEDController::State nextState;
         bool changed = false;
         portENTER_CRITICAL(&gStateMux);
         if (command.setMode && gState.mode != command.mode)
@@ -225,12 +267,11 @@ namespace
             changed = changed || wasOn != gState.on || wasRed != gState.red ||
                       wasGreen != gState.green || wasBlue != gState.blue;
         }
-        nextState = gState;
         portEXIT_CRITICAL(&gStateMux);
 
         if (changed)
         {
-            RenderState(nextState);
+            gRenderRequested.store(true);
         }
     }
 }
@@ -238,7 +279,7 @@ namespace
 bool LEDController::Init()
 {
     const Settings *settings = Settings::Instance();
-#if !defined(BOARD_ESP32C3)
+#if !defined(BOARD_ESP32C3) && !defined(BOARD_WT32_ETH01)
     if (settings->BoardType == "lilygo")
     {
         Logger::Warning("WS2812 disabled: LED output pin is not assigned for the LilyGo board");
@@ -305,9 +346,24 @@ bool LEDController::Init()
     gModbusFaultSinceMs = 0;
     gLastRenderedModbusFault = false;
     gLastRenderedFaultPulseOn = false;
+    gLastRenderedChargingPulseLevel = 255;
     gHasVehicleState = false;
     portEXIT_CRITICAL(&gStateMux);
+    gRenderRequested.store(true);
     gReady.store(true);
+
+    if (xTaskCreate(LEDTask, "LEDTask", 3072, nullptr, LedTaskPriority, nullptr) != pdPASS)
+    {
+        Logger::Error("WS2812 disabled: could not create LED task");
+        gReady.store(false);
+        portENTER_CRITICAL(&gStateMux);
+        gState.ready = false;
+        portEXIT_CRITICAL(&gStateMux);
+        rmt_driver_uninstall(LedRmtChannel);
+        vQueueDelete(gCommandQueue);
+        gCommandQueue = nullptr;
+        return false;
+    }
 
     Logger::Info("WS2812 initialized: %u LEDs on GPIO %u using RMT",
                  settings->LedCount, settings->LedDataPin);
@@ -338,24 +394,32 @@ void LEDController::ProcessEvents()
         ApplyCommand(command);
     }
 
+    const bool renderRequested = gRenderRequested.exchange(false);
     const State state = GetState();
+    const ModbusStatusSnapshot modbusStatus = GetModbusStatusSnapshot();
+    const uint32_t now = millis();
     const bool modbusFault = state.mode == Mode::Automatic &&
-                             gHasModbusStatus && !gModbusConnected;
+                             modbusStatus.known && !modbusStatus.connected;
     const uint32_t blinkPeriodMs =
         static_cast<uint32_t>(Settings::Instance()->LedFaultBlinkIntervalSeconds) * 1000;
     const bool faultPulseOn = modbusFault &&
-                              (millis() - gModbusFaultSinceMs) % blinkPeriodMs <
+                              (now - modbusStatus.faultSinceMs) % blinkPeriodMs <
                                   ModbusFaultBlinkDurationMs;
-    if (modbusFault != gLastRenderedModbusFault ||
-        faultPulseOn != gLastRenderedFaultPulseOn)
+    const bool chargingPulse = IsChargingPulse(state);
+    const uint8_t chargingPulseLevel = chargingPulse
+                                           ? GetChargingPulseLevel(now)
+                                           : 255;
+    if (renderRequested ||
+        modbusFault != gLastRenderedModbusFault ||
+        faultPulseOn != gLastRenderedFaultPulseOn ||
+        (chargingPulse && chargingPulseLevel != gLastRenderedChargingPulseLevel))
     {
-        RenderState(state);
+        RenderState(state, now);
     }
 }
 
 void LEDController::UpdateVehicleState(VehicleState state)
 {
-    State nextState;
     bool changed = false;
     portENTER_CRITICAL(&gStateMux);
     gHasVehicleState = true;
@@ -370,18 +434,16 @@ void LEDController::UpdateVehicleState(VehicleState state)
         changed = wasOn != gState.on || wasRed != gState.red ||
                   wasGreen != gState.green || wasBlue != gState.blue;
     }
-    nextState = gState;
     portEXIT_CRITICAL(&gStateMux);
 
     if (changed)
     {
-        RenderState(nextState);
+        gRenderRequested.store(true);
     }
 }
 
 void LEDController::UpdateModbusStatus(bool statusKnown, bool connected)
 {
-    State nextState;
     bool changed = false;
     portENTER_CRITICAL(&gStateMux);
     const bool wasModbusFault = gHasModbusStatus && !gModbusConnected;
@@ -402,12 +464,11 @@ void LEDController::UpdateModbusStatus(bool statusKnown, bool connected)
         changed = wasOn != gState.on || wasRed != gState.red ||
                   wasGreen != gState.green || wasBlue != gState.blue;
     }
-    nextState = gState;
     portEXIT_CRITICAL(&gStateMux);
 
     if (changed)
     {
-        RenderState(nextState);
+        gRenderRequested.store(true);
     }
 }
 

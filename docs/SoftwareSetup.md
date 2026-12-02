@@ -54,29 +54,35 @@ Then follow these steps:
 
 - Start by cloning or downloading this repository.
 - Optional: change `board = ...` in platformio.ini to match the ESP32 board you are actually using.
-- Compile the project.
-- Build the file system image via the PlatformIO command palette.
-- Now connect your ESP32 via USB.
-- Upload the file system image.
-- Upload the firmware.
+- Compile the desired environment with PlatformIO.
+- Connect the board via USB, or use a 3.3 V USB-to-UART adapter for boards without USB.
+- Upload the firmware. Web resources are embedded in the firmware, so no separate file-system image is required.
 
 ## Build Environments
 
-HeidelBridge supports two build environments:
+HeidelBridge supports these build environments:
 
-### Standard Build (`esp32`)
+### Standard ESP32 (`esp32`)
 
 This is the default build for production use with either a Generic ESP32 + MAX485 module or a LilyGo T-CAN485 board.
 
 **To compile:**
 
 ```bash
-pio run
+pio run -e esp32
 ```
 
 **Hardware selection:**
 
 The hardware type is selected in the web interface during initial setup. After flashing, connect to the captive portal (`HeidelBridge Setup`) and choose either "Generic ESP32 + MAX485" or "LilyGo T-CAN485" under the Hardware section.
+
+### ESP32-C3 (`esp32c3`)
+
+This build targets ESP32-C3 boards such as the ESP32-C3 Super Mini.
+
+```bash
+pio run -e esp32c3
+```
 
 ### Dummy Wallbox (`dummy`)
 
@@ -87,3 +93,26 @@ This build environment creates a simulation mode for testing without actual wall
 ```bash
 pio run -e dummy
 ```
+
+### WT32-ETH01 (`wt32-eth01`)
+
+This build targets the Wireless-Tag WT32-ETH01 / ESP32-ETH01 V1.4. It starts
+with Ethernet and falls back to the configured WiFi network if Ethernet is
+unavailable. The initial firmware upload requires a 3.3 V TTL USB-to-UART
+adapter because this board has no USB connector.
+
+To flash it from PlatformIO, connect the adapter's TX to board RXD0 (GPIO3),
+adapter RX to board TXD0 (GPIO1), and connect GND. Power the board separately
+using its rated supply; UART signals must use 3.3 V logic, not 5 V. Hold GPIO0
+low while resetting or powering the board to enter its ROM bootloader, then
+run:
+
+```powershell
+pio run -e wt32-eth01 -t upload --upload-port COM5
+```
+
+Replace `COM5` with the adapter's COM port. Release GPIO0 after the upload
+starts. The profile uses the board's LAN8720 Ethernet PHY and default
+RS-485 pins RX=GPIO5, TX=GPIO17, DE/RE=GPIO33; LED data defaults to GPIO4.
+After the first serial flash, updates can be installed from the web interface
+over Ethernet or WiFi.

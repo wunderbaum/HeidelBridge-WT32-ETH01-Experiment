@@ -54,5 +54,5 @@ private:
     EnergyCounterStorage mEnergyCounterStorage;
     EnergyCounter mEnergyCounter;
     SemaphoreHandle_t mEnergyMutex{nullptr};
-    bool mStandbyEnabled{true}; // default: standby enabled
+    bool mStandbyEnabled{Constants::HeidelbergWallbox::AllowStandby};
 };

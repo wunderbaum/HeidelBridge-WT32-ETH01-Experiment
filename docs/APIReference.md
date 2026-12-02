@@ -60,11 +60,10 @@ set a manual current between 6 and 16 A. The standby checkbox allows or prevents
 The current slider supports 0.1 A increments; the adjacent buttons adjust by a
 selectable 0.5, 1, or 2 A step. Click **Ladestrom einstellen** to apply the selected limit.
 The WS2812 controls provide an RGB color picker, brightness, manual on/off, and
-automatic status colors. Automatic mode uses only the first pixel at the
-configured brightness (default 8%): red pulses for 150 ms every three seconds
-after a Modbus failure, amber indicates unknown/waiting, green means charging,
-and off means healthy Modbus with no connected vehicle. Manual controls apply
-to the configured pixel count.
+automatic status colors. Automatic mode uses only the first pixel: it pulses
+softly in green while charging, flashes red for 150 ms at the configured
+interval when Modbus has a problem, and stays off otherwise. Manual controls
+apply to the configured pixel count.
 Manual settings remain active until automatic mode is selected again.
 These runtime controls apply immediately and are not stored as startup settings.
 

@@ -6,6 +6,29 @@
 
 Preferences gPreferences;
 
+#if defined(BOARD_WT32_ETH01)
+namespace
+{
+    bool IsWt32Eth01OutputPin(uint8_t pin)
+    {
+        constexpr uint8_t outputPins[] = {4, 14, 15, 17, 33};
+        for (const uint8_t outputPin : outputPins)
+        {
+            if (pin == outputPin)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool IsWt32Eth01RxPin(uint8_t pin)
+    {
+        return pin == 5 || pin == 35 || pin == 36 || pin == 39;
+    }
+}
+#endif
+
 Settings *Settings::Instance()
 {
     static Settings instance;
@@ -38,19 +61,61 @@ void Settings::ReadFromPersistentMemory()
     MqttServer = gPreferences.getString("mqtt_server");
     MqttUser = gPreferences.getString("mqtt_user");
     MqttPassword = gPreferences.getString("mqtt_password");
+#if defined(BOARD_WT32_ETH01)
+    BoardType = "generic";
+#else
     BoardType = gPreferences.getString("board_type", "generic");
+#endif
     IsMdnsEnabled = gPreferences.getBool("mdns_enabled", true);
     MdnsHostname = gPreferences.getString("mdns_hostname", "heidelbridge");
 #if defined(BOARD_ESP32C3)
     Rs485RxPin = gPreferences.getUChar("rs485_rx", 4);
     Rs485TxPin = gPreferences.getUChar("rs485_tx", 5);
     Rs485EnablePin = gPreferences.getUChar("rs485_de", 10);
+#elif defined(BOARD_WT32_ETH01)
+    Rs485RxPin = gPreferences.getUChar("rs485_rx", 5);
+    Rs485TxPin = gPreferences.getUChar("rs485_tx", 17);
+    Rs485EnablePin = gPreferences.getUChar("rs485_de", 33);
 #else
     Rs485RxPin = gPreferences.getUChar("rs485_rx", 18);
     Rs485TxPin = gPreferences.getUChar("rs485_tx", 19);
     Rs485EnablePin = gPreferences.getUChar("rs485_de", 21);
 #endif
     LedDataPin = gPreferences.getUChar("led_pin", LedDataPin);
+#if defined(BOARD_WT32_ETH01)
+    if (!IsWt32Eth01RxPin(Rs485RxPin) ||
+        !IsWt32Eth01OutputPin(Rs485TxPin) ||
+        !IsWt32Eth01OutputPin(Rs485EnablePin) ||
+        Rs485RxPin == Rs485TxPin ||
+        Rs485RxPin == Rs485EnablePin ||
+        Rs485TxPin == Rs485EnablePin)
+    {
+        Logger::Warning("Invalid WT32-ETH01 RS-485 pin settings; restoring safe defaults");
+        Rs485RxPin = 5;
+        Rs485TxPin = 17;
+        Rs485EnablePin = 33;
+    }
+
+    const uint8_t ledOutputPins[] = {4, 14, 15, 17, 33};
+    if (!IsWt32Eth01OutputPin(LedDataPin) ||
+        LedDataPin == Rs485RxPin ||
+        LedDataPin == Rs485TxPin ||
+        LedDataPin == Rs485EnablePin)
+    {
+        LedDataPin = 0;
+        for (const uint8_t ledOutputPin : ledOutputPins)
+        {
+            if (ledOutputPin != Rs485RxPin &&
+                ledOutputPin != Rs485TxPin &&
+                ledOutputPin != Rs485EnablePin)
+            {
+                LedDataPin = ledOutputPin;
+                break;
+            }
+        }
+        Logger::Warning("Invalid WT32-ETH01 LED pin setting; selected GPIO %u", LedDataPin);
+    }
+#endif
     LedCount = gPreferences.getUChar("led_count", 8);
     LedAutoBrightnessPercent = gPreferences.getUChar("led_auto_pct", 8);
     LedFaultBlinkIntervalSeconds = gPreferences.getUChar("led_fault_s", 3);

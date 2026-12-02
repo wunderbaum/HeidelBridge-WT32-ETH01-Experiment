@@ -1,7 +1,11 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include "../Logger/Logger.h"
+#if defined(BOARD_WT32_ETH01)
+#include "ModbusServerETH.h"
+#else
 #include "ModbusServerWiFi.h"
+#endif
 #include "../../Configuration/Constants.h"
 #include "../Wallbox/IWallbox.h"
 #include "../../Utils/DeviceInfo.h"
@@ -10,7 +14,11 @@
 
 namespace ModbusTCP
 {
+#if defined(BOARD_WT32_ETH01)
+    ModbusServerEthernet gModbusServer;
+#else
     ModbusServerWiFi gModbusServer;
+#endif
     IWallbox *gWallbox = nullptr;
 
     // Reads a single input register

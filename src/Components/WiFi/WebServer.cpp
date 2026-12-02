@@ -17,7 +17,9 @@
 #include "../LED/LEDCommandParser.h"
 #include "../LED/LEDController.h"
 #include "../Modbus/ModbusRTU.h"
+#include "../Statistics/Statistics.h"
 #include "../Wallbox/IWallbox.h"
+#include "../../Utils/NetworkConnection.h"
 
 extern IWallbox *gWallbox;
 #include "WebServer.h"
@@ -75,6 +77,13 @@ namespace
             return false;
         }
         constexpr uint8_t outputPins[] = {0, 1, 3, 4, 5, 6, 7, 10};
+#elif defined(BOARD_WT32_ETH01)
+        if (pin > 39)
+        {
+            return false;
+        }
+        constexpr uint8_t outputPins[] = {4, 14, 15, 17, 33};
+        constexpr uint8_t inputOnlyPins[] = {5, 35, 36, 39};
 #else
         if (pin > 39)
         {
@@ -227,6 +236,8 @@ void WebServer::Init()
                   { request->send(200, "application/json", HandleApiRequestGetWifiScanStatus()); });
     gWebServer.on("/api/settings_read", HTTP_GET, [this](AsyncWebServerRequest *request)
                   { request->send(200, "application/json", HandleApiRequestSettingsRead(request)); });
+    gWebServer.on("/api/system_status", HTTP_GET, [this](AsyncWebServerRequest *request)
+                  { request->send(200, "application/json", HandleApiRequestSystemStatus()); });
     gWebServer.on("/api/charging_state", HTTP_GET, [this](AsyncWebServerRequest *request)
                   {
                     mLastWallboxDataRequestMs.store(millis());
@@ -301,7 +312,9 @@ void WebServer::Init()
     {
         gWebServer.on(file.path, HTTP_GET, [this, file](AsyncWebServerRequest *request)
                       { mHadActivity = true;
-                        request->send_P(200, file.contentType, file.data, file.size); });
+                        AsyncWebServerResponse *response = request->beginResponse_P(200, file.contentType, file.data, file.size);
+                        response->addHeader("Cache-Control", "no-store");
+                        request->send(response); });
     }
 
     gWebServer.begin();
@@ -315,6 +328,31 @@ String WebServer::HandleApiRequestGetVersion()
     JsonDocument doc;
     doc["version"] = String(Version::Major) + "." + String(Version::Minor) + "." + String(Version::Patch);
     doc["build_date"] = __DATE__;
+
+    String jsonResponse;
+    serializeJson(doc, jsonResponse);
+    return jsonResponse;
+}
+
+String WebServer::HandleApiRequestSystemStatus()
+{
+    Logger::Debug("Received REST API request: get system status");
+
+    JsonDocument doc;
+    const bool wifiConnected = NetworkConnection::IsWifiConnected();
+    doc["network-connected"] = NetworkConnection::IsConnected();
+    doc["network-interface"] = NetworkConnection::InterfaceName();
+    doc["wifi-connected"] = wifiConnected;
+    doc["wifi-ssid"] = wifiConnected ? WiFi.SSID() : "";
+    doc["wifi-rssi-dbm"] = wifiConnected ? WiFi.RSSI() : 0;
+    doc["ip-address"] = NetworkConnection::LocalIP().toString();
+    doc["uptime-s"] = gStatistics.UptimeS;
+    doc["wifi-disconnects"] = gStatistics.NumWifiDisconnects;
+    doc["mqtt-disconnects"] = gStatistics.NumMqttDisconnects;
+    doc["modbus-read-errors"] = gStatistics.NumModbusReadErrors;
+    doc["modbus-write-errors"] = gStatistics.NumModbusWriteErrors;
+    doc["free-heap-bytes"] = ESP.getFreeHeap();
+    doc["minimum-free-heap-bytes"] = ESP.getMinFreeHeap();
 
     String jsonResponse;
     serializeJson(doc, jsonResponse);
@@ -384,6 +422,11 @@ String WebServer::HandleApiRequestSettingsRead(AsyncWebServerRequest *request)
 #else
     doc["gpio-max"] = 39;
     doc["is-esp32c3"] = false;
+#endif
+#if defined(BOARD_WT32_ETH01)
+    doc["is-wt32-eth01"] = true;
+#else
+    doc["is-wt32-eth01"] = false;
 #endif
 
     // Energy counter and the correction behind it
@@ -519,7 +562,11 @@ String WebServer::HandleApiRequestSettingsWrite(AsyncWebServerRequest *request, 
     }
     if (doc["board-type"].is<String>())
     {
+#if defined(BOARD_WT32_ETH01)
+        Settings::Instance()->BoardType = "generic";
+#else
         Settings::Instance()->BoardType = doc["board-type"].as<String>();
+#endif
     }
     Settings::Instance()->IsMdnsEnabled = mdnsEnabled;
     Settings::Instance()->MdnsHostname = mdnsHostname;

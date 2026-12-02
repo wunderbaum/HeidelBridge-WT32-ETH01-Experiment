@@ -38,6 +38,7 @@ namespace LEDController
 
     bool Init();
     bool QueueCommand(const Command &command);
+    // Called by the low-priority LED task.
     void ProcessEvents();
     void UpdateModbusStatus(bool statusKnown, bool connected);
     void UpdateVehicleState(VehicleState state);

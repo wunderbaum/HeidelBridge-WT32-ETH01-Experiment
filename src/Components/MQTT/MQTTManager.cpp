@@ -17,6 +17,7 @@ extern "C"
 #include "../../Utils/PrefixedString.h"
 #include "../../Utils/StringUtils.h"
 #include "../../Utils/PendingCommand.h"
+#include "../../Utils/NetworkConnection.h"
 #include "../LED/LEDCommandParser.h"
 #include "../LED/LEDController.h"
 #include "MqttCommandParser.h"
@@ -424,7 +425,10 @@ namespace MQTTManager
                 gMqttClient.publish(gMqttTopic.SetString("/internal/mqtt_disconnects"), 0, false, String(gStatistics.NumMqttDisconnects).c_str());
                 gMqttClient.publish(gMqttTopic.SetString("/internal/modbus_read_errors"), 0, false, String(gStatistics.NumModbusReadErrors).c_str());
                 gMqttClient.publish(gMqttTopic.SetString("/internal/modbus_write_errors"), 0, false, String(gStatistics.NumModbusWriteErrors).c_str());
-                gMqttClient.publish(gMqttTopic.SetString("/internal/wifi_rssi"), 0, false, String(WiFi.RSSI()).c_str());
+                if (NetworkConnection::IsWifiConnected())
+                {
+                    gMqttClient.publish(gMqttTopic.SetString("/internal/wifi_rssi"), 0, false, String(WiFi.RSSI()).c_str());
+                }
                 {
                     int64_t energyOffsetWh = 0;
                     uint32_t energyRawWh = 0;
@@ -470,7 +474,8 @@ namespace MQTTManager
         String versionString = String(Version::Major) + "." + String(Version::Minor) + "." + String(Version::Patch);
         gMqttClient.publish(gMqttTopic.SetString("/version"), 0, true, versionString.c_str());
         gMqttClient.publish(gMqttTopic.SetString("/build_date"), 0, true, __DATE__);
-        gMqttClient.publish(gMqttTopic.SetString("/ip_address"), 0, true, WiFi.localIP().toString().c_str());
+        gMqttClient.publish(gMqttTopic.SetString("/ip_address"), 0, true,
+                            NetworkConnection::LocalIP().toString().c_str());
 
         // Birth message: signals the device is back online (counterpart to the LWT)
         gMqttClient.publish(AvailabilityTopic, 1, true, "online");

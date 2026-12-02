@@ -126,8 +126,6 @@ void loop()
     hasPreviousModbusState = true;
   }
 #endif
-  LEDController::ProcessEvents();
-
   WifiManager::Instance()->Update();
 
   yield();

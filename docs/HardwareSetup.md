@@ -25,6 +25,12 @@ For an ESP32-C3 Super Mini, the default RS485 wiring is:
 - GPIO5 to MAX485 DI
 - GPIO10 to MAX485 DE+RE
 
+For the WT32-ETH01 / ESP32-ETH01 V1.4, the firmware defaults to RS485 RX on
+GPIO5, TX on GPIO17, and DE/RE on GPIO33. GPIO5 is also a boot-strapping pin;
+keep the transceiver's idle level high and use the board's recommended
+RS-485 wiring. Ethernet uses GPIO0, 16, 18, 19, 21, 22, 23, 25, 26, and 27;
+do not assign these pins to RS-485 or LEDs.
+
 The RS485 RX, TX and DE/RE GPIOs can be changed in the HeidelBridge web interface
 under **RS485 GPIO pins**. Use supported, distinct GPIOs and restart the device
 after changing them. The LilyGo T-CAN485 uses its fixed onboard pin mapping.
@@ -32,7 +38,8 @@ after changing them. The LilyGo T-CAN485 uses its fixed onboard pin mapping.
 ## WS2812 Status LEDs
 
 The firmware supports up to eight WS2812 pixels. The default data pin is GPIO6
-on the ESP32-C3 Super Mini and GPIO23 on a generic ESP32. Change the data pin
+on the ESP32-C3 Super Mini, GPIO23 on a generic ESP32, and GPIO4 on the
+WT32-ETH01 / ESP32-ETH01 V1.4. Change the data pin
 and configured pixel count under **Einstellungen > WS2812-LED-Einstellungen**;
 the device restarts to apply them. Connect the strip's DIN through a 330-470
 Ohm series resistor. Power the LEDs from a regulated 5 V supply sized for the
@@ -45,14 +52,12 @@ The LED pin must not also be assigned to RS-485. The web settings validate
 this, and the firmware disables LED output rather than interfering with
 wallbox communication if a conflict is found. WS2812 output uses the ESP32 RMT
 peripheral; LED commands are applied from the main loop.
-In automatic mode, only the first pixel is used at the configured brightness
-(default 8%). Set automatic brightness and the Modbus fault blink interval in
-the same settings section. Red pulses for 150 ms after a Modbus connection
-failure; amber means communication or vehicle state is not yet confirmed (or
-the vehicle is connected but waiting), green means charging, and off means the
-wallbox is communicating and no vehicle is connected. Manual web/MQTT control
-uses the configured pixel count. The indicator uses existing Modbus
-transactions; it does not add polling.
+In automatic mode, only the first pixel is used: it pulses softly in green
+while charging, flashes red for 150 ms at the configured interval when Modbus
+has a problem, and stays off otherwise. Set automatic brightness and the
+Modbus fault blink interval in the same settings section. Manual web/MQTT
+control still applies to the configured pixel count. The indicator uses
+existing Modbus transactions; it does not add polling.
 
 ![Hardware connections](/docs/img/hardware_connections.png)
 

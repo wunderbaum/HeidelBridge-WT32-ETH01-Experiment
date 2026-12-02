@@ -89,6 +89,11 @@ namespace Constants
         constexpr uint32_t CaptivePortalTimeoutS = 5 * 60;
     };
 
+    namespace Ethernet
+    {
+        constexpr uint32_t ConnectionTimeoutMs = 10000;
+    };
+
     namespace WebServer
     {
         constexpr bool Enabled = true;

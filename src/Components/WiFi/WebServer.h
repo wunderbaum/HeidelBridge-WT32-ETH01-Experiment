@@ -32,6 +32,8 @@ private:
     // Handles the API request
     String HandleApiRequestStartWifiScan();
 
+    String HandleApiRequestSystemStatus();
+
     // Handles the API request
     String HandleApiRequestSettingsRead(AsyncWebServerRequest *request);
 

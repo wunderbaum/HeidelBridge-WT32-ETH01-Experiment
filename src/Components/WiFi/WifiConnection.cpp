@@ -6,6 +6,7 @@
 #include "WifiConnection.h"
 #include "../Logger/Logger.h"
 #include "../Statistics/Statistics.h"
+#include "../../Utils/NetworkConnection.h"
 
 namespace WifiConnection
 {
@@ -55,7 +56,10 @@ namespace WifiConnection
 
     void WiFiStationDisconnected(WiFiEvent_t event, WiFiEventInfo_t info)
     {
-        StopMdns();
+        if (!NetworkConnection::IsEthernetConnected())
+        {
+            StopMdns();
+        }
         Logger::Warning("Disconnected from WiFi access point");
         Logger::Warning("WiFi lost connection. Reason: %d", info.wifi_sta_disconnected.reason);
         Logger::Warning("Trying to reconnect");

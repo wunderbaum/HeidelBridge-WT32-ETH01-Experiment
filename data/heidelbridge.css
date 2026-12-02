@@ -49,13 +49,57 @@
   font-size: 0.9rem;
 }
 
+.hb-network-indicator {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 0 0 0 auto;
+  padding: 8px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.hb-network-indicator[data-state="connected"] {
+  border-color: rgba(207, 255, 213, 0.85);
+}
+
+.hb-network-indicator[data-state="disconnected"] {
+  border-color: rgba(255, 216, 216, 0.85);
+}
+
+.hb-network-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+#network-icon-ethernet,
+#network-icon-wifi {
+  fill: currentColor;
+  stroke: none;
+}
+
+.hb-network-icon[hidden] {
+  display: none;
+}
+
 .hb-theme-toggle {
   display: grid;
   flex: 0 0 44px;
   place-items: center;
   width: 44px;
   min-height: 44px;
-  margin: 0 0 0 auto;
+  margin: 0;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 12px;
@@ -399,12 +443,22 @@ button.hb-block-button:hover {
 @media (max-width: 600px) {
   .hb-banner {
     margin: 10px 12px 14px;
-    padding: 14px;
+    gap: 8px;
+    padding: 14px 10px;
     border-radius: 14px;
   }
 
   .hb-banner-headline {
     font-size: 1.55em;
+  }
+
+  .hb-network-indicator {
+    margin-left: auto;
+    padding: 8px;
+  }
+
+  .hb-network-indicator-label {
+    display: none;
   }
 
   .settings-card,
@@ -498,6 +552,26 @@ button.hb-block-button:hover {
 
   .spacer {
     margin-bottom: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .hb-banner {
+    gap: 6px;
+    padding: 12px 8px;
+  }
+
+  .hb-banner-image {
+    width: 40px;
+    height: 40px;
+  }
+
+  .hb-banner-headline {
+    font-size: 1.35em;
+  }
+
+  .hb-banner-subtitle {
+    display: none;
   }
 }
 

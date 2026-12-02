@@ -5,7 +5,7 @@
 
 // All supported boards
 #include "ESP32/BoardESP32.h"
-#ifndef BOARD_ESP32C3
+#if !defined(BOARD_ESP32C3) && !defined(BOARD_WT32_ETH01)
 #include "Lilygo/BoardLilygo.h"
 #endif
 
@@ -20,7 +20,7 @@ BoardFactory *BoardFactory::Instance()
 Board *BoardFactory::GetBoard()
 {
   static BoardESP32 genericBoard;
-#ifndef BOARD_ESP32C3
+#if !defined(BOARD_ESP32C3) && !defined(BOARD_WT32_ETH01)
   static BoardLilygo lilygoBoard;
 
   if (Settings::Instance()->BoardType == "lilygo")

@@ -7,6 +7,44 @@
 #include "CaptivePortal.h"
 #include "WebServer.h"
 #include "WifiManager.h"
+#include "../../Utils/NetworkConnection.h"
+
+#if defined(BOARD_WT32_ETH01)
+namespace
+{
+    bool gEthernetWasConnected = false;
+    bool gWifiFallbackAttempted = false;
+
+    bool StartEthernet()
+    {
+        Logger::Info("Starting Ethernet (WT32-ETH01 LAN8720)");
+        if (!ETH.begin())
+        {
+            Logger::Error("Failed to start Ethernet");
+            return false;
+        }
+
+        ETH.setHostname(Settings::Instance()->DeviceName.c_str());
+        const uint32_t startTimeMs = millis();
+        while (!NetworkConnection::IsEthernetConnected() &&
+               millis() - startTimeMs < Constants::Ethernet::ConnectionTimeoutMs)
+        {
+            delay(100);
+        }
+
+        if (!NetworkConnection::IsEthernetConnected())
+        {
+            Logger::Warning("Ethernet did not obtain an IP address; trying WiFi fallback");
+            return false;
+        }
+
+        Logger::Info("Ethernet connected; IP address: %s",
+                     NetworkConnection::LocalIP().toString().c_str());
+        WifiConnection::StartMdns();
+        return true;
+    }
+}
+#endif
 
 WifiManager *WifiManager::Instance()
 {
@@ -16,21 +54,38 @@ WifiManager *WifiManager::Instance()
 
 void WifiManager::Start()
 {
-    Logger::Info("Starting WiFi manager");
+    Logger::Info("Starting network manager");
 
-    // Check if WiFi credentials are available and try to connect
-    bool isConnectedToWifi = false;
+#if defined(BOARD_WT32_ETH01)
+    bool isConnected = StartEthernet();
+    if (!isConnected)
+    {
+        gWifiFallbackAttempted = true;
+        if (Settings::Instance()->WifiSsid.length() > 0)
+        {
+            isConnected = ConnectToWifiNetwork();
+        }
+        if (!isConnected)
+        {
+            StartCaptivePortal();
+        }
+    }
+    else
+    {
+        gEthernetWasConnected = true;
+    }
+#else
+    bool isConnected = false;
     if (Settings::Instance()->WifiSsid.length() > 0)
     {
-        isConnectedToWifi = ConnectToWifiNetwork();
+        isConnected = ConnectToWifiNetwork();
     }
 
-    // Fallback in case no WiFi connection could not be established
-    if(!isConnectedToWifi)
+    if (!isConnected)
     {
-        // Start captive portal
         StartCaptivePortal();
     }
+#endif
 
     // Start the web server
     WebServer::Instance()->Init();
@@ -71,6 +126,35 @@ bool WifiManager::ConnectToWifiNetwork()
 // Cyclic processing
 void WifiManager::Update()
 {
+#if defined(BOARD_WT32_ETH01)
+    const bool ethernetConnected = NetworkConnection::IsEthernetConnected();
+    if (ethernetConnected && !gEthernetWasConnected)
+    {
+        Logger::Info("Ethernet connected; IP address: %s",
+                     NetworkConnection::LocalIP().toString().c_str());
+        WifiConnection::StartMdns();
+    }
+    else if (!ethernetConnected && gEthernetWasConnected && !WifiConnection::IsConnected())
+    {
+        WifiConnection::StopMdns();
+    }
+    gEthernetWasConnected = ethernetConnected;
+
+    if (!ethernetConnected && !WifiConnection::IsConnected() && !gWifiFallbackAttempted)
+    {
+        gWifiFallbackAttempted = true;
+        if (Settings::Instance()->WifiSsid.length() > 0)
+        {
+            Logger::Warning("Ethernet is unavailable; starting WiFi fallback");
+            WifiConnection::Connect(Settings::Instance()->WifiSsid, Settings::Instance()->WifiPassword);
+        }
+        else
+        {
+            StartCaptivePortal();
+        }
+    }
+#endif
+
     CaptivePortal::Update();
 
     // If the captive portal has been running for a while without any activity, restart the ESP32
