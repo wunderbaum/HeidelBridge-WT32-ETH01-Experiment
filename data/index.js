@@ -361,6 +361,8 @@ async function loadChargingState() {
             }
         }
         document.getElementById("standby-enabled").checked = state["standby-enabled"];
+        document.getElementById("charging-submit").textContent =
+            currentLimit === 0 ? "Ladevorgang starten" : "Ladestrom einstellen";
         status.textContent = currentLimit === 0
             ? `Laden gestoppt (0 A). Standby ist ${state["standby-enabled"] ? "erlaubt" : "gesperrt"}.`
             : `Ladestromgrenze: ${formatChargingCurrent(currentLimit)} A. Standby ist ${state["standby-enabled"] ? "erlaubt" : "gesperrt"}.`;
@@ -395,6 +397,7 @@ function renderWallboxData(state) {
         ? vehicleStates[state["vehicle-state"]] || "Unbekannter Fahrzeugstatus"
         : "Wird geladen …";
 
+    updateChargingPowerDisplay(state["charging-power-w"], state["has-charging-power"]);
     setWallboxReading("charging-power", state["charging-power-w"], state["has-charging-power"], "W", 0);
     setWallboxReading("failsafe-current", state["failsafe-current-a"], state["has-failsafe-current"], "A", 1);
     setWallboxReading("energy-meter", state["energy-meter-kwh"], state["has-energy-meter"], "kWh", 2);
@@ -608,11 +611,20 @@ function drawPowerHistoryChart() {
     context.fillStyle = lineColor;
     context.fill();
 
-    const latestPower = latestPoint.watts;
-    const powerLabel = latestPower >= 1000
-        ? `${(latestPower / 1000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} kW`
-        : `${Math.round(latestPower)} W`;
+    const powerLabel = formatChargingPower(latestPoint.watts);
     canvas.setAttribute("aria-label", `Ladeleistung zuletzt ${powerLabel}; Verlauf der letzten zehn Minuten.`);
+}
+
+function updateChargingPowerDisplay(value, isAvailable) {
+    const watts = Number(value);
+    document.getElementById("charging-power-current").textContent =
+        isAvailable && Number.isFinite(watts) ? formatChargingPower(Math.max(0, watts)) : "–";
+}
+
+function formatChargingPower(watts) {
+    return watts >= 1000
+        ? `${(watts / 1000).toLocaleString("de-DE", { maximumFractionDigits: 2 })} kW`
+        : `${Math.round(watts).toLocaleString("de-DE")} W`;
 }
 
 function setWallboxReading(id, value, isAvailable, unit, fractionDigits) {

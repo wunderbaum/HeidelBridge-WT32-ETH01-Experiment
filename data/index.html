@@ -78,6 +78,10 @@
                 <legend>Ladestrom</legend>
                 <label for="charging-current-limit">Manuelle Ladestromgrenze (6 bis 16 A)</label>
                 <output id="charging-current-value" class="charging-current-value" for="charging-current-limit">6,0 A</output>
+                <div class="charging-power-current">
+                    <span>Momentane Ladeleistung</span>
+                    <output id="charging-power-current">–</output>
+                </div>
                 <input type="range" id="charging-current-limit" min="6" max="16" step="0.1" value="6" />
                 <div class="charging-current-scale" aria-hidden="true">
                     <span>6 A</span>
@@ -102,7 +106,8 @@
                         aria-label="Ladestrom um die Schrittweite erhöhen"
                         onclick="adjustChargingCurrent(1);">+</button>
                 </div>
-                <button type="button" class="hb-block-button" onclick="setChargingCurrent();">Ladestrom einstellen</button>
+                <button type="button" class="hb-block-button" id="charging-submit"
+                    onclick="setChargingCurrent();">Ladevorgang starten</button>
                 <button type="button" class="hb-block-button secondary" onclick="stopCharging();">Laden stoppen (0 A)</button>
             </fieldset>
 
