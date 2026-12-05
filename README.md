@@ -10,6 +10,8 @@
 ![Flawfinder Code Analysis](https://github.com/BorisBrock/Heidelbridge/actions/workflows/flawfinder.yml/badge.svg)
 ![Cppcheck Code Analysis](https://github.com/BorisBrock/Heidelbridge/actions/workflows/cppcheck.yml/badge.svg)
 
+[English](README.md) | [Deutsch](README.de.md)
+
 HeidelBridge is firmware for ESP32 microcontrollers. It connects your [Heidelberg wallbox](https://www.heidelberg-wallbox.eu) to your WiFi or Ethernet network and makes it compatible with [Daheimladen](https://www.daheimladen.de/). This way the wallbox can easily be integrated into home energy management systems like [evcc](https://github.com/evcc-io/evcc).
 
 <a href="https://www.buymeacoffee.com/borisbrock" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-violet.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
