@@ -43,6 +43,73 @@ Platine wäre natürlich schöner, ist aber noch in Arbeit.
 
 > *\* Der klassische ESP32 und das LILYGO T-CAN485 verwenden gemeinsam den Build `esp32`; für das WT32-ETH01 / ESP32-ETH01 V1.4 gibt es einen separaten Build `wt32-eth01` mit Ethernet und WLAN-Fallback. Beim Build `esp32` wird der Hardwaretyp in der Weboberfläche ausgewählt. Neuere ESP32-Modelle wie S2 und C6 werden nicht unterstützt.*
 
+## Unterstützte Hardware und Build-Umgebungen
+
+| Board | PlatformIO-Umgebung | RS-485 | Netzwerk |
+| ----- | ------------------- | ------ | -------- |
+| Generischer ESP32 + MAX485 | `esp32` | Extern, Standard RX=18, TX=19, DE/RE=21 | WLAN |
+| LILYGO T-CAN485 | `esp32` (Board bei der Einrichtung auswählen) | Integriert, feste Pins | WLAN |
+| ESP32-C3 Super Mini + MAX485 | `esp32c3` | Extern, RX=4, TX=5, DE/RE=10 | WLAN |
+| WT32-ETH01 / ESP32-ETH01 V1.4 | `wt32-eth01` | Extern, RX=35, TX=14, DE/RE=33 | Ethernet, WLAN-Fallback |
+
+### Generischer ESP32 mit MAX485
+
+Build erstellen:
+
+```bash
+pio run -e esp32
+```
+
+Wähle bei der ersten Einrichtung **Generic ESP32 + MAX485** aus. Die
+Standardverkabelung: GPIO18 (RX) an RO, GPIO19 (TX) an DI und GPIO21 an DE
+und RE (DE und RE miteinander verbinden). Verbinde die Masseleitungen von
+ESP32 und Transceiver. Die Anschlüsse A/B des Transceivers werden mit der
+Wallbox verbunden.
+
+![Verkabelung von ESP32 und MAX485](docs/img/hardware_connections.png)
+
+Die Grafik setzt einen 3,3-V-kompatiblen Transceiver voraus. ESP32-GPIOs sind
+nicht 5-V-tolerant. Kann der RO-Ausgang des Transceivers 5 V liefern, muss
+dessen Signal pegelgewandelt werden. Ein optionaler WS2812-Streifen verwendet
+GPIO23. Hinweise zu Stromversorgung und Verkabelung findest du in der
+[Hardware-Installationsanleitung](docs/HardwareSetup.md).
+
+### LILYGO T-CAN485
+
+Das LILYGO T-CAN485 verwendet ebenfalls den Build `esp32`. Wähle bei der
+ersten Einrichtung **LilyGo T-CAN485** aus. Der RS-485-Transceiver ist bereits
+integriert; ein externes MAX485-Modul und zusätzliche UART-Jumper sind nicht
+nötig. Verbinde die integrierten RS-485-Anschlüsse A/B mit der Wallbox. Das
+Board wird über seinen USB-Anschluss geflasht.
+
+Die feste interne RS-485-Belegung ist RX=GPIO21, TX=GPIO22 und DE/RE=GPIO17.
+Die Grafik zeigt logische Verbindungen, nicht die genaue Position der
+Anschlüsse auf der Platine.
+
+![LILYGO T-CAN485 mit Wallbox verbinden](docs/img/lilygo_t-can485_wiring.svg)
+
+### ESP32-C3 Super Mini
+
+Build erstellen:
+
+```bash
+pio run -e esp32c3
+```
+
+Verwende einen externen, 3,3-V-kompatiblen RS-485-Transceiver. Verbinde
+GPIO4 (RX) mit RO, GPIO5 (TX) mit DI und GPIO10 mit den zusammengeschalteten
+DE/RE-Pins. Verbinde GND und versorge den Transceiver gemäß seiner
+Spezifikation. Die Anschlüsse A/B werden mit der Wallbox verbunden. USB am
+Super Mini dient zur Stromversorgung und zum Flashen.
+
+![RS-485-Verkabelung des ESP32-C3 Super Mini](docs/img/esp32c3_wiring.svg)
+
+ESP32-GPIOs vertragen keine 5-V-Signale. Kann der RO-Ausgang des Transceivers
+5 V liefern, verwende vor GPIO4 einen Pegelwandler. Ein optionaler WS2812-
+Streifen verwendet GPIO6. Details zur sicheren Stromversorgung und
+Datenverkabelung stehen in der
+[Hardware-Installationsanleitung](docs/HardwareSetup.md).
+
 ## WT32-ETH01 / ESP32-ETH01 mit Ethernet
 
 Das WT32-ETH01 (auch als ESP32-ETH01 V1.4 erhältlich) hat integriertes
@@ -104,6 +171,12 @@ pio run -e wt32-eth01 -t upload --upload-port COM5
 
 Nach dem ersten seriellen Flashen können Firmware-Updates über Ethernet oder
 WLAN von der Weboberfläche aus installiert werden.
+
+## Entwicklungsumgebungen
+
+Die Umgebung `dummy` simuliert eine Wallbox ohne angeschlossene Hardware.
+`native` führt Unit-Tests direkt auf dem Build-Rechner aus. Keine dieser
+Umgebungen ist ein Firmware-Target für ein ESP32-Board.
 
 # Erste Schritte
 

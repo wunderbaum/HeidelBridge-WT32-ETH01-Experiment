@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" role="img" aria-labelledby="title description">
+  <title id="title">LILYGO T-CAN485 wallbox wiring</title>
+  <desc id="description">The LILYGO T-CAN485 has a built-in RS-485 transceiver. Connect its RS-485 A and B terminals to the wallbox; no external MAX485 module is needed.</desc>
+  <defs>
+    <style>
+      text { font-family: system-ui, sans-serif; fill: #20252a; }
+      .title { font-size: 26px; font-weight: 700; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .label { font-size: 16px; }
+      .small { font-size: 14px; fill: #4a525a; }
+      .panel { fill: #fff; stroke: #66717c; stroke-width: 2; }
+      .pin { fill: #f3f5f7; stroke: #9aa4ad; stroke-width: 1; }
+      .wire-a { fill: none; stroke: #c94b42; stroke-width: 4; }
+      .wire-b { fill: none; stroke: #2878b8; stroke-width: 4; }
+      .wire-wifi { fill: none; stroke: #37815b; stroke-width: 4; stroke-dasharray: 9 7; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="500" rx="18" fill="#f1f3f5"/>
+  <text x="40" y="48" class="title">LILYGO T-CAN485 - built-in RS-485</text>
+
+  <rect x="50" y="95" width="390" height="300" rx="12" class="panel"/>
+  <text x="78" y="136" class="heading">LILYGO T-CAN485</text>
+  <text x="78" y="164" class="small">ESP32 with onboard RS-485 transceiver</text>
+
+  <rect x="80" y="195" width="230" height="46" rx="6" class="pin"/>
+  <text x="100" y="224" class="label">Built-in RS-485 A</text>
+  <rect x="80" y="260" width="230" height="46" rx="6" class="pin"/>
+  <text x="100" y="289" class="label">Built-in RS-485 B</text>
+  <text x="80" y="345" class="small">No external MAX485 module</text>
+  <text x="80" y="370" class="small">Wi-Fi network connection</text>
+
+  <rect x="725" y="145" width="230" height="210" rx="12" class="panel"/>
+  <text x="752" y="186" class="heading">Heidelberg wallbox</text>
+  <rect x="755" y="215" width="170" height="48" rx="6" class="pin"/>
+  <text x="775" y="246" class="label">RS-485 A</text>
+  <rect x="755" y="280" width="170" height="48" rx="6" class="pin"/>
+  <text x="775" y="311" class="label">RS-485 B</text>
+
+  <path d="M310 218 H725" class="wire-a"/>
+  <path d="M310 283 H725" class="wire-b"/>
+
+  <rect x="50" y="425" width="390" height="48" rx="12" class="panel"/>
+  <text x="78" y="455" class="label">USB for power and initial flashing</text>
+  <rect x="725" y="425" width="230" height="48" rx="12" class="panel"/>
+  <text x="752" y="455" class="label">Wi-Fi router</text>
+  <path d="M440 330 H600 V449 H725" class="wire-wifi"/>
+
+  <text x="50" y="493" class="small">Fixed internal mapping: RX GPIO21, TX GPIO22, DE/RE GPIO17. Diagram is logical, not to scale.</text>
+</svg>

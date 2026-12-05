@@ -37,6 +37,67 @@ Of course a well designed PCB would be much nicer, but this is still work in pro
 
 > *\* The classic ESP32 and LILYGO T-CAN485 share the `esp32` build; the WT32-ETH01 / ESP32-ETH01 V1.4 has a separate `wt32-eth01` build with Ethernet and WiFi fallback. The hardware type is selected in the web interface for the `esp32` build. Newer ESP32 models like the S2 and C6 are not supported.*
 
+## Supported hardware and build environments
+
+| Board | PlatformIO environment | RS-485 | Network |
+| ----- | ---------------------- | ------ | ------- |
+| Generic ESP32 + MAX485 | `esp32` | External, default RX=18, TX=19, DE/RE=21 | Wi-Fi |
+| LILYGO T-CAN485 | `esp32` (select board in setup) | Built in, fixed pins | Wi-Fi |
+| ESP32-C3 Super Mini + MAX485 | `esp32c3` | External, RX=4, TX=5, DE/RE=10 | Wi-Fi |
+| WT32-ETH01 / ESP32-ETH01 V1.4 | `wt32-eth01` | External, RX=35, TX=14, DE/RE=33 | Ethernet, Wi-Fi fallback |
+
+### Generic ESP32 with MAX485
+
+Build with:
+
+```bash
+pio run -e esp32
+```
+
+In the initial web setup, select **Generic ESP32 + MAX485**. The default
+connections are GPIO18 (RX) to RO, GPIO19 (TX) to DI, and GPIO21 to DE and RE
+(tie DE and RE together). Connect GND between the ESP32 and transceiver, and
+connect the transceiver's A/B terminals to the wallbox.
+
+![Generic ESP32 and MAX485 wiring](docs/img/hardware_connections.png)
+
+The diagram assumes a transceiver that is compatible with 3.3 V. ESP32 GPIOs
+are not 5 V tolerant; level-shift the transceiver's RO output if it can reach
+5 V. An optional WS2812 strip uses GPIO23. See the
+[hardware setup guide](docs/HardwareSetup.md) for LED power and wiring details.
+
+### LILYGO T-CAN485
+
+The LILYGO T-CAN485 also uses the `esp32` build. Select **LilyGo T-CAN485** in
+the initial web setup. Its RS-485 transceiver is built in, so no external
+MAX485 module or UART jumpers are needed. Connect the onboard RS-485 A/B
+terminals to the wallbox and flash the board through its USB connection.
+
+The fixed internal RS-485 mapping is RX=GPIO21, TX=GPIO22, and DE/RE=GPIO17.
+The diagram is logical and does not show the board's physical connector
+locations.
+
+![LILYGO T-CAN485 wallbox wiring](docs/img/lilygo_t-can485_wiring.svg)
+
+### ESP32-C3 Super Mini
+
+Build with:
+
+```bash
+pio run -e esp32c3
+```
+
+Use an external 3.3 V-compatible RS-485 transceiver. Connect GPIO4 (RX) to RO,
+GPIO5 (TX) to DI, and GPIO10 to the tied DE/RE pins. Connect GND and the
+transceiver supply as required by its specification; connect A/B to the
+wallbox. The Super Mini's USB connector is used for power and flashing.
+
+![ESP32-C3 Super Mini RS-485 wiring](docs/img/esp32c3_wiring.svg)
+
+ESP32 GPIOs are not 5 V tolerant. If the transceiver's RO output can reach 5 V,
+use a level shifter before GPIO4. An optional WS2812 strip uses GPIO6; see the
+[hardware setup guide](docs/HardwareSetup.md) for safe power and data wiring.
+
 ## WT32-ETH01 / ESP32-ETH01 Ethernet Version
 
 The WT32-ETH01 (also sold as ESP32-ETH01 V1.4) has built-in Ethernet. Use the
@@ -96,6 +157,12 @@ pio run -e wt32-eth01 -t upload --upload-port COM5
 
 After the initial serial flash, you can update the firmware over Ethernet or
 WiFi from the web interface.
+
+## Development-only environments
+
+The `dummy` environment simulates a wallbox without real hardware. The `native`
+environment runs host-based unit tests; neither is a firmware target for an
+ESP32 board.
 
 # Getting Started
 

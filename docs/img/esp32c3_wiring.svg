@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" role="img" aria-labelledby="title description">
+  <title id="title">ESP32-C3 RS-485 wiring</title>
+  <desc id="description">Logical wiring from an ESP32-C3 Super Mini through a 3.3 volt compatible RS-485 transceiver to a Heidelberg wallbox.</desc>
+  <defs>
+    <style>
+      text { font-family: system-ui, sans-serif; fill: #20252a; }
+      .title { font-size: 26px; font-weight: 700; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .label { font-size: 16px; }
+      .small { font-size: 14px; fill: #4a525a; }
+      .panel { fill: #fff; stroke: #66717c; stroke-width: 2; }
+      .pin { fill: #f3f5f7; stroke: #9aa4ad; stroke-width: 1; }
+      .wire-rx { fill: none; stroke: #2878b8; stroke-width: 4; }
+      .wire-tx { fill: none; stroke: #d29b19; stroke-width: 4; }
+      .wire-de { fill: none; stroke: #7a57a5; stroke-width: 4; }
+      .wire-gnd { fill: none; stroke: #515960; stroke-width: 4; }
+      .wire-vcc { fill: none; stroke: #dd7d21; stroke-width: 4; }
+      .wire-a { fill: none; stroke: #c94b42; stroke-width: 4; }
+      .wire-b { fill: none; stroke: #2878b8; stroke-width: 4; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="600" rx="18" fill="#f1f3f5"/>
+  <text x="40" y="48" class="title">ESP32-C3 Super Mini - RS-485 wiring</text>
+
+  <rect x="40" y="90" width="300" height="430" rx="12" class="panel"/>
+  <text x="66" y="128" class="heading">ESP32-C3 Super Mini</text>
+  <text x="66" y="155" class="small">Default RS-485 pins</text>
+
+  <rect x="65" y="182" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="209" class="label">GPIO4 - RX</text>
+  <rect x="65" y="242" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="269" class="label">GPIO5 - TX</text>
+  <rect x="65" y="302" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="329" class="label">GPIO10 - DE/RE</text>
+  <rect x="65" y="362" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="389" class="label">3V3</text>
+  <rect x="65" y="422" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="449" class="label">GND</text>
+  <text x="66" y="493" class="small">USB-C for power and flashing</text>
+
+  <rect x="405" y="112" width="300" height="360" rx="12" class="panel"/>
+  <text x="431" y="148" class="heading">RS-485 transceiver</text>
+  <text x="431" y="175" class="small">3.3 V compatible</text>
+
+  <rect x="430" y="194" width="240" height="38" rx="6" class="pin"/>
+  <text x="450" y="219" class="label">RO</text>
+  <rect x="430" y="245" width="240" height="38" rx="6" class="pin"/>
+  <text x="450" y="270" class="label">DI</text>
+  <rect x="430" y="296" width="190" height="38" rx="6" class="pin"/>
+  <text x="450" y="321" class="label">DE + RE (tied together)</text>
+  <rect x="430" y="347" width="190" height="38" rx="6" class="pin"/>
+  <text x="450" y="372" class="label">VCC (3.3 V)</text>
+  <rect x="430" y="398" width="240" height="38" rx="6" class="pin"/>
+  <text x="450" y="423" class="label">GND</text>
+  <rect x="635" y="296" width="50" height="38" rx="6" class="pin"/>
+  <text x="650" y="321" class="label">A</text>
+  <rect x="635" y="347" width="50" height="38" rx="6" class="pin"/>
+  <text x="650" y="372" class="label">B</text>
+
+  <rect x="810" y="185" width="270" height="230" rx="12" class="panel"/>
+  <text x="838" y="225" class="heading">Heidelberg wallbox</text>
+  <rect x="842" y="250" width="206" height="48" rx="6" class="pin"/>
+  <text x="862" y="281" class="label">RS-485 A</text>
+  <rect x="842" y="315" width="206" height="48" rx="6" class="pin"/>
+  <text x="862" y="346" class="label">RS-485 B</text>
+
+  <path d="M303 443 H395 V417 H430" class="wire-gnd"/>
+  <path d="M303 383 H410 V366 H430" class="wire-vcc"/>
+  <path d="M303 203 H360 V213 H430" class="wire-rx"/>
+  <path d="M303 263 H375 V264 H430" class="wire-tx"/>
+  <path d="M303 323 H390 V315 H430" class="wire-de"/>
+  <path d="M705 315 H775 V274 H842" class="wire-a"/>
+  <path d="M705 366 H790 V339 H842" class="wire-b"/>
+
+  <text x="40" y="570" class="small">Use a 3.3 V-compatible transceiver or level-shift RO. Pin positions are not to scale.</text>
+</svg>

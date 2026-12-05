@@ -12,12 +12,16 @@
 The hardware connections are very simple:
 
 - ESP32's GND to MAX485-board GND
-- ESP32's 3.3 V to MAX485-board VCC
+- Transceiver VCC to the supply voltage specified for the module
 - ESP32 pin 18 to MAX485-board RO pin
 - ESP32 pin 19 to MAX485-board DI pin
 - ESP32 pin 21 to MAX485-board DE+RE pins
 - MAX485-board A terminal to Heidelberg wallbox A terminal
 - MAX485-board B terminal to Heidelberg wallbox B terminal
+
+Use a transceiver that is compatible with 3.3 V ESP32 logic. Do not assume a
+MAX485 module can be powered from 3.3 V; follow its specifications. ESP32 GPIOs
+are not 5 V tolerant, so level-shift the RO output if it can reach 5 V.
 
 For an ESP32-C3 Super Mini, the default RS485 wiring is:
 
