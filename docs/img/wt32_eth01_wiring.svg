@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" role="img" aria-labelledby="title description">
+  <title id="title">WT32-ETH01 RS-485 and Ethernet wiring</title>
+  <desc id="description">Logical wiring between the WT32-ETH01, a 3.3 volt compatible RS-485 transceiver, the wallbox, and a network router.</desc>
+  <defs>
+    <style>
+      text { font-family: system-ui, sans-serif; fill: #20252a; }
+      .title { font-size: 26px; font-weight: 700; }
+      .heading { font-size: 19px; font-weight: 700; }
+      .label { font-size: 16px; }
+      .small { font-size: 14px; fill: #4a525a; }
+      .panel { fill: #fff; stroke: #66717c; stroke-width: 2; }
+      .pin { fill: #f3f5f7; stroke: #9aa4ad; stroke-width: 1; }
+      .wire-rx { fill: none; stroke: #2878b8; stroke-width: 4; }
+      .wire-tx { fill: none; stroke: #d29b19; stroke-width: 4; }
+      .wire-de { fill: none; stroke: #7a57a5; stroke-width: 4; }
+      .wire-gnd { fill: none; stroke: #515960; stroke-width: 4; }
+      .wire-vcc { fill: none; stroke: #dd7d21; stroke-width: 4; }
+      .wire-a { fill: none; stroke: #c94b42; stroke-width: 4; }
+      .wire-b { fill: none; stroke: #2878b8; stroke-width: 4; }
+      .wire-net { fill: none; stroke: #37815b; stroke-width: 4; stroke-dasharray: 9 7; }
+    </style>
+  </defs>
+
+  <rect width="1120" height="600" rx="18" fill="#f1f3f5"/>
+  <text x="40" y="48" class="title">WT32-ETH01 - RS-485 and Ethernet</text>
+
+  <rect x="40" y="82" width="300" height="420" rx="12" class="panel"/>
+  <text x="66" y="118" class="heading">WT32-ETH01</text>
+  <text x="66" y="145" class="small">Logical pin mapping</text>
+
+  <rect x="65" y="174" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="201" class="label">GPIO35 · RX</text>
+  <rect x="65" y="234" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="261" class="label">GPIO14 · TX</text>
+  <rect x="65" y="294" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="321" class="label">GPIO33 · DE/RE</text>
+  <rect x="65" y="354" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="381" class="label">GND</text>
+  <rect x="65" y="404" width="238" height="42" rx="6" class="pin"/>
+  <text x="82" y="431" class="label">3V3</text>
+  <text x="66" y="466" class="small">GPIO5/17: onboard LEDs</text>
+  <text x="66" y="491" class="small">RJ45 Ethernet</text>
+
+  <rect x="430" y="112" width="280" height="360" rx="12" class="panel"/>
+  <text x="456" y="148" class="heading">RS-485 transceiver</text>
+  <text x="456" y="175" class="small">3.3 V compatible</text>
+
+  <rect x="455" y="194" width="230" height="38" rx="6" class="pin"/>
+  <text x="475" y="219" class="label">RO</text>
+  <rect x="455" y="245" width="230" height="38" rx="6" class="pin"/>
+  <text x="475" y="270" class="label">DI</text>
+  <rect x="455" y="296" width="230" height="38" rx="6" class="pin"/>
+  <text x="475" y="321" class="label">DE + RE (tied together)</text>
+  <rect x="455" y="347" width="230" height="38" rx="6" class="pin"/>
+  <text x="475" y="372" class="label">GND</text>
+  <rect x="455" y="398" width="230" height="38" rx="6" class="pin"/>
+  <text x="475" y="423" class="label">VCC (3.3 V)</text>
+  <rect x="635" y="210" width="50" height="38" rx="6" class="pin"/>
+  <text x="650" y="235" class="label">A</text>
+  <rect x="635" y="260" width="50" height="38" rx="6" class="pin"/>
+  <text x="650" y="285" class="label">B</text>
+
+  <rect x="810" y="145" width="270" height="200" rx="12" class="panel"/>
+  <text x="838" y="184" class="heading">Heidelberg wallbox</text>
+  <rect x="842" y="210" width="206" height="48" rx="6" class="pin"/>
+  <text x="862" y="241" class="label">RS-485 A</text>
+  <rect x="842" y="270" width="206" height="48" rx="6" class="pin"/>
+  <text x="862" y="301" class="label">RS-485 B</text>
+
+  <path d="M303 195 H455" class="wire-rx"/>
+  <path d="M303 255 H455" class="wire-tx"/>
+  <path d="M303 315 H455" class="wire-de"/>
+  <path d="M303 375 H455" class="wire-gnd"/>
+  <path d="M303 425 H455" class="wire-vcc"/>
+  <path d="M710 229 H780 V234 H842" class="wire-a"/>
+  <path d="M710 279 H795 V294 H842" class="wire-b"/>
+
+  <rect x="430" y="486" width="280" height="78" rx="12" class="panel"/>
+  <text x="456" y="520" class="heading">Ethernet</text>
+  <text x="456" y="545" class="small">RJ45 to the network</text>
+  <rect x="810" y="486" width="270" height="78" rx="12" class="panel"/>
+  <text x="838" y="520" class="heading">Router / Switch</text>
+  <text x="838" y="545" class="small">Network cable (RJ45)</text>
+  <path d="M340 487 H380 V525 H430" class="wire-net"/>
+  <path d="M710 525 H810" class="wire-net"/>
+
+  <text x="40" y="584" class="small">Do not connect 5 V signals to ESP32 GPIOs. Pin positions are not to scale.</text>
+</svg>

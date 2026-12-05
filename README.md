@@ -35,6 +35,66 @@ Of course a well designed PCB would be much nicer, but this is still work in pro
 
 > *\* The classic ESP32 and LILYGO T-CAN485 share the `esp32` build; the WT32-ETH01 / ESP32-ETH01 V1.4 has a separate `wt32-eth01` build with Ethernet and WiFi fallback. The hardware type is selected in the web interface for the `esp32` build. Newer ESP32 models like the S2 and C6 are not supported.*
 
+## WT32-ETH01 / ESP32-ETH01 Ethernet Version
+
+The WT32-ETH01 (also sold as ESP32-ETH01 V1.4) has built-in Ethernet. Use the
+separate `wt32-eth01` PlatformIO environment; this build prefers Ethernet and
+uses configured WiFi as a fallback.
+
+```bash
+pio run -e wt32-eth01
+```
+
+### RS-485 wiring
+
+Connect a 3.3 V-compatible RS-485 transceiver to the WT32-ETH01:
+
+| WT32-ETH01 | RS-485 transceiver |
+| ---------- | ------------------ |
+| GPIO35 (RX) | RO |
+| GPIO14 (TX) | DI |
+| GPIO33 | DE and RE (tie DE and RE together) |
+| 3V3 | VCC (for a 3.3 V transceiver) |
+| GND | GND |
+
+Connect the transceiver's A/B terminals to the wallbox's A/B terminals and
+connect the grounds as described in the [hardware setup guide](docs/HardwareSetup.md).
+The WT32-ETH01's built-in Ethernet jack connects directly to your network.
+GPIO5 and GPIO17 are reserved for its built-in status LEDs; no external LEDs
+are needed.
+
+**Voltage warning:** ESP32 GPIOs are not 5 V tolerant. Check the transceiver
+board's specifications before powering it. If its RO output can reach 5 V,
+use a level shifter before connecting it to GPIO35, or use a 3.3 V-compatible
+transceiver.
+
+![WT32-ETH01 RS-485 and Ethernet wiring](docs/img/wt32_eth01_wiring.svg)
+
+The diagram shows logical connections, not the physical header layout. See
+the [WT32-ETH01 pinout image](https://www.hackerspace-ffm.de/wiki/images/WT32-ETH01_pinout_LL.png)
+for the board's pin locations.
+
+### Initial serial flashing
+
+The board has no USB connector. For the initial upload, use a 3.3 V logic-level
+USB-to-UART adapter:
+
+- Adapter TX -> board RXD0 (GPIO3)
+- Adapter RX -> board TXD0 (GPIO1)
+- Adapter GND -> board GND
+- Hold GPIO0 low while resetting or powering the board to enter its bootloader.
+  Release GPIO0 after the upload starts.
+
+Power the board separately using its rated supply; do not connect 5 V UART
+signals to the ESP32. For example, replace `COM5` with the adapter's port:
+
+```powershell
+pio run -e wt32-eth01 -t upload --upload-port COM5
+```
+
+After the initial serial flash, you can update the firmware over Ethernet or
+WiFi from the web interface.
+
 # Getting Started
 
 To get your very own HeidelBridge up and running follow these guides:
