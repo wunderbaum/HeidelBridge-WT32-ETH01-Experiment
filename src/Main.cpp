@@ -30,7 +30,14 @@ void setup()
 
   // Print startup information
   Logger::Print("Booting HeidelBridge");
-  Logger::Print("  Version: %d.%d.%d", Version::Major, Version::Minor, Version::Patch);
+  if (Version::Prerelease[0] != '\0')
+  {
+    Logger::Print("  Version: %d.%d.%d-%s", Version::Major, Version::Minor, Version::Patch, Version::Prerelease);
+  }
+  else
+  {
+    Logger::Print("  Version: %d.%d.%d", Version::Major, Version::Minor, Version::Patch);
+  }
   Logger::Print("  Build date: %s", __DATE__);
   Logger::Print("");
   Logger::Print("Logging level: %s", Logger::GetLogLevel());

@@ -478,6 +478,11 @@ namespace MQTTManager
 
         // Publish version information
         String versionString = String(Version::Major) + "." + String(Version::Minor) + "." + String(Version::Patch);
+        if (Version::Prerelease[0] != '\0')
+        {
+            versionString += "-";
+            versionString += Version::Prerelease;
+        }
         gMqttClient.publish(gMqttTopic.SetString("/version"), 0, true, versionString.c_str());
         gMqttClient.publish(gMqttTopic.SetString("/build_date"), 0, true, __DATE__);
         gMqttClient.publish(gMqttTopic.SetString("/ip_address"), 0, true,

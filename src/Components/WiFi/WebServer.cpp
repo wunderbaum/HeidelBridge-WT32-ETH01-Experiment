@@ -335,7 +335,13 @@ String WebServer::HandleApiRequestGetVersion()
     Logger::Debug("Received REST API request: get version");
 
     JsonDocument doc;
-    doc["version"] = String(Version::Major) + "." + String(Version::Minor) + "." + String(Version::Patch);
+    String version = String(Version::Major) + "." + String(Version::Minor) + "." + String(Version::Patch);
+    if (Version::Prerelease[0] != '\0')
+    {
+        version += "-";
+        version += Version::Prerelease;
+    }
+    doc["version"] = version;
     doc["build_date"] = __DATE__;
 
     String jsonResponse;
