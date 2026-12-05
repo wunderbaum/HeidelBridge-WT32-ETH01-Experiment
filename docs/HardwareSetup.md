@@ -26,38 +26,37 @@ For an ESP32-C3 Super Mini, the default RS485 wiring is:
 - GPIO10 to MAX485 DE+RE
 
 For the WT32-ETH01 / ESP32-ETH01 V1.4, the firmware defaults to RS485 RX on
-GPIO5, TX on GPIO17, and DE/RE on GPIO33. GPIO5 is also a boot-strapping pin;
-keep the transceiver's idle level high and use the board's recommended
-RS-485 wiring. Ethernet uses GPIO0, 16, 18, 19, 21, 22, 23, 25, 26, and 27;
-do not assign these pins to RS-485 or LEDs.
+GPIO35, TX on GPIO14, and DE/RE on GPIO33. Ethernet uses GPIO0, 16, 18, 19,
+21, 22, 23, 25, 26, and 27; do not assign these pins to RS-485 or LEDs.
 
 The RS485 RX, TX and DE/RE GPIOs can be changed in the HeidelBridge web interface
 under **RS485 GPIO pins**. Use supported, distinct GPIOs and restart the device
 after changing them. The LilyGo T-CAN485 uses its fixed onboard pin mapping.
 
+The WT32-ETH01 has two built-in green, active-low LEDs on GPIO5 and GPIO17.
+HeidelBridge uses GPIO5 to blink on Modbus errors and GPIO17 to pulse while
+charging. Keep both pins free from RS-485; when updating from an older
+configuration, move the MAX485 RO/DI connections to GPIO35/14 respectively.
+
 ## WS2812 Status LEDs
 
-The firmware supports up to eight WS2812 pixels. The default data pin is GPIO6
-on the ESP32-C3 Super Mini, GPIO23 on a generic ESP32, and GPIO4 on the
-WT32-ETH01 / ESP32-ETH01 V1.4. Change the data pin
-and configured pixel count under **Einstellungen > WS2812-LED-Einstellungen**;
-the device restarts to apply them. Connect the strip's DIN through a 330-470
-Ohm series resistor. Power the LEDs from a regulated 5 V supply sized for the
-strip; eight pixels can draw up to about 480 mA at full white. Connect the LED
-supply ground to ESP32 GND. Do not power the strip from an ESP32 GPIO. A
-500-1000 uF capacitor across 5 V and GND near the strip and a 3.3 V-to-5 V data
-level shifter are recommended for reliable operation.
+The firmware supports up to eight WS2812 pixels on the ESP32-C3 Super Mini and
+generic ESP32. The default data pin is GPIO6 on the ESP32-C3 and GPIO23 on a
+generic ESP32. Change the data pin and configured pixel count under
+**Einstellungen > WS2812-LED-Einstellungen**; the device restarts to apply
+them. The WT32-ETH01 uses its built-in LEDs instead and does not use WS2812.
 
-The LED pin must not also be assigned to RS-485. The web settings validate
-this, and the firmware disables LED output rather than interfering with
-wallbox communication if a conflict is found. WS2812 output uses the ESP32 RMT
-peripheral; LED commands are applied from the main loop.
-In automatic mode, only the first pixel is used: it pulses softly in green
-while charging, flashes red for 150 ms at the configured interval when Modbus
-has a problem, and stays off otherwise. Set automatic brightness and the
-Modbus fault blink interval in the same settings section. Manual web/MQTT
-control still applies to the configured pixel count. The indicator uses
-existing Modbus transactions; it does not add polling.
+For WS2812, connect the strip's DIN through a 330-470 Ohm series resistor.
+Power the LEDs from a regulated 5 V supply sized for the strip; eight pixels
+can draw up to about 480 mA at full white. Connect the LED supply ground to
+ESP32 GND. Do not power the strip from an ESP32 GPIO. A 500-1000 uF capacitor
+across 5 V and GND near the strip and a 3.3 V-to-5 V data level shifter are
+recommended for reliable operation.
+
+The WS2812 automatic mode pulses the first pixel in green while charging,
+flashes red for 150 ms at the configured interval when Modbus has a problem,
+and stays off otherwise. Manual web/MQTT control supports RGB and brightness.
+The indicator uses existing Modbus transactions; it does not add polling.
 
 ![Hardware connections](/docs/img/hardware_connections.png)
 

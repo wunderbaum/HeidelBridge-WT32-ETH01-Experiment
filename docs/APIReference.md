@@ -59,19 +59,26 @@ Use **Laden stoppen (0 A)** to set the current limit to 0 A, or
 set a manual current between 6 and 16 A. The standby checkbox allows or prevents standby.
 The current slider supports 0.1 A increments; the adjacent buttons adjust by a
 selectable 0.5, 1, or 2 A step. Click **Ladestrom einstellen** to apply the selected limit.
-The WS2812 controls provide an RGB color picker, brightness, manual on/off, and
-automatic status colors. Automatic mode uses only the first pixel: it pulses
-softly in green while charging, flashes red for 150 ms at the configured
-interval when Modbus has a problem, and stays off otherwise. Manual controls
-apply to the configured pixel count.
+On the ESP32-C3 and generic ESP32, the WS2812 controls provide an RGB color
+picker, brightness, manual on/off, and automatic status colors. Automatic mode
+uses only the first pixel: it pulses softly in green while charging, flashes
+red for 150 ms at the configured interval when Modbus has a problem, and stays
+off otherwise. Manual controls apply to the configured pixel count.
 Manual settings remain active until automatic mode is selected again.
 These runtime controls apply immediately and are not stored as startup settings.
 
-The persistent WS2812 settings are part of `GET /api/settings_read` and
-`POST /api/settings_write`: `led-data-pin` selects the data GPIO, `led-count`
-sets 1-8 pixels, `led-auto-brightness-percent` sets automatic brightness to
-1-30%, and `led-fault-interval-s` sets the Modbus error blink interval to
-1-30 seconds. Changes take effect after the normal settings reboot.
+The WT32-ETH01 uses its built-in green LEDs on GPIO5 and GPIO17 instead of a
+WS2812 strip. GPIO17 pulses while charging; GPIO5 flashes on Modbus errors.
+Both are active-low. Manual on/off switches both LEDs together; RGB and
+brightness settings are ignored.
+
+On the ESP32-C3 and generic ESP32, the persistent WS2812 settings are part of
+`GET /api/settings_read` and `POST /api/settings_write`: `led-data-pin` selects
+the data GPIO, `led-count` sets 1-8 pixels, `led-auto-brightness-percent` sets
+automatic brightness to 1-30%, and `led-fault-interval-s` sets the Modbus error
+blink interval to 1-30 seconds. On the WT32-ETH01 the pin, count, and brightness
+settings are ignored; only the Modbus blink interval applies. Changes take
+effect after the normal settings reboot.
 
 The matching web API endpoints are `GET /api/charging_state` and
 `POST /api/charging_control`, plus `POST /api/led_control` for LED commands.
@@ -96,7 +103,7 @@ as well as the wallbox telemetry shown on the web page:
 | `charging-current-phase1-a` through `charging-current-phase3-a` | A | Current on each phase; check `has-charging-currents`. |
 | `charging-voltage-phase1-v` through `charging-voltage-phase3-v` | V | Voltage on each phase; check `has-charging-voltages`. |
 | `temperature-c` | °C | Wallbox PCB temperature; check `has-temperature`. |
-| `led-ready` | - | Whether the WS2812 output initialized successfully. |
+| `led-ready` | - | Whether the board's LED output initialized successfully. |
 | `led-mode` | - | `auto` or `manual`. |
 | `led-on`, `led-brightness`, `led-color-r/g/b` | - | Current LED state and RGB values. |
 

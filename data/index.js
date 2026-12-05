@@ -8,6 +8,7 @@ let chargingStepA = 1;
 let ledControlsDirty = false;
 let ledControlPending = false;
 let ledOutputReady = false;
+let isWt32Eth01Board = false;
 const LED_MANUAL_SELECTOR = "#led-controls input, #led-controls button, #led-settings-manual input, #led-settings-manual button";
 const POWER_HISTORY_DURATION_MS = 10 * 60 * 1000;
 const POWER_HISTORY_MAX_POINTS = 200;
@@ -123,6 +124,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         // Parse JSON response
         const data = await response.json();
+        isWt32Eth01Board = data["is-wt32-eth01"] === true;
+        configureLedUi(isWt32Eth01Board);
 
         // Update the HTML
         document.getElementById("device-name").value = data["device-name"];
@@ -163,14 +166,14 @@ document.addEventListener("DOMContentLoaded", async function () {
             document.getElementById("network-mode-help").hidden = !isWt32Eth01;
             updateGpioSettingsVisibility(isConfigurable);
             document.getElementById("gpio-help").textContent = isWt32Eth01
-                ? "WT32-ETH01: GPIO 4, 14, 15, 17 und 33 sind geeignete Ausgänge; GPIO 5, 35, 36 und 39 eignen sich für RX. Die Ethernet-Pins sind reserviert."
+                ? "WT32-ETH01: RS-485-Ausgänge GPIO 4, 14, 15 und 33; RX GPIO 35, 36 oder 39. GPIO 5 und 17 sind für die Onboard-LEDs reserviert; Ethernet-Pins sind belegt."
                 : data["is-esp32c3"]
                     ? "Geeignete ESP32-C3-GPIOs: 0, 1, 3, 4, 5, 6, 7 und 10. Meide GPIO 2, 8 und 9 (Boot-Pins) sowie USB- und Flash-Pins."
                     : "Geeignete ESP32-Ausgangs-GPIOs: 4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32 und 33. Für RX sind zusätzlich GPIO 34, 35, 36 und 39 möglich.";
-            const ledPinSupported = isWt32Eth01 || data["is-esp32c3"] || boardType.value !== "lilygo";
+            const ledPinSupported = !isWt32Eth01 && (data["is-esp32c3"] || boardType.value !== "lilygo");
             document.getElementById("led-data-pin").disabled = !ledPinSupported;
             document.getElementById("led-gpio-help").textContent = !ledPinSupported
-                ? "WS2812-Ausgabe ist für das LilyGo T-CAN485 derzeit nicht verfügbar."
+                ? "LED-Ausgabe ist für das LilyGo T-CAN485 derzeit nicht verfügbar."
                 : isWt32Eth01
                     ? "WT32-ETH01-Ausgänge: GPIO 4, 14, 15, 17 oder 33. Ethernet-Pins nicht verwenden und nicht mit RS-485 teilen."
                     : data["is-esp32c3"]
@@ -433,7 +436,9 @@ function renderLedState(state) {
     };
     const modbusState = modbusStates[state["modbus-state"]] || modbusStates.unknown;
     if (!ready) {
-        status.textContent = `LED-Ausgabe nicht verfügbar · ${modbusState}. Prüfe LED-GPIO und RMT-Treiber.`;
+        status.textContent = isWt32Eth01Board
+            ? `Onboard-LEDs nicht verfügbar · ${modbusState}. Prüfe, dass GPIO5/17 nicht für RS-485 belegt sind.`
+            : `LED-Ausgabe nicht verfügbar · ${modbusState}. Prüfe LED-GPIO und RMT-Treiber.`;
         return;
     }
 
@@ -557,7 +562,7 @@ function drawPowerHistoryChart() {
     const styles = getComputedStyle(document.documentElement);
     const mutedColor = styles.getPropertyValue("--pico-muted-color").trim() || "#777";
     const gridColor = styles.getPropertyValue("--pico-muted-border-color").trim() || "#ccc";
-    const lineColor = styles.getPropertyValue("--pico-primary").trim() || "#3f398d";
+    const lineColor = styles.getPropertyValue("--pico-primary").trim() || "#a34800";
 
     context.font = "11px system-ui, sans-serif";
     context.textBaseline = "middle";
@@ -636,6 +641,31 @@ function setWallboxReading(id, value, isAvailable, unit, fractionDigits) {
             maximumFractionDigits: fractionDigits
         })} ${unit}`
         : "–";
+}
+
+function configureLedUi(isWt32Eth01) {
+    if (!isWt32Eth01) {
+        return;
+    }
+
+    document.getElementById("led-controls-heading").textContent = "WT32-ETH01-Onboard-LEDs";
+    document.getElementById("led-controls-description").textContent =
+        "Automatik: GPIO17 pulsiert beim Laden; GPIO5 blinkt bei Modbus-Fehlern. Beide LEDs sind grün.";
+    document.getElementById("led-controls-footer").textContent =
+        "Manuelle Ein/Aus-Steuerung schaltet beide LEDs zusammen. Die Automatik wird damit bis zur erneuten Auswahl pausiert.";
+    document.querySelectorAll(".led-rgb-control").forEach(control => {
+        control.hidden = true;
+    });
+    document.querySelectorAll(".led-manual-apply").forEach(button => {
+        button.textContent = "Manuelle Ein/Aus-Steuerung übernehmen";
+    });
+
+    document.getElementById("led-hardware-heading").textContent = "Onboard-LED-Einstellungen";
+    document.getElementById("led-hardware-description").textContent =
+        "Die eingebauten LEDs liegen an GPIO5 und GPIO17; die RS-485-Pins müssen auf andere GPIOs gelegt werden.";
+    document.getElementById("external-led-hardware-options").hidden = true;
+    document.getElementById("led-fault-help").textContent =
+        "Bei Modbus-Fehlern blinkt GPIO5 für 150 ms im gewählten Intervall. Beim Laden pulsiert GPIO17.";
 }
 
 function ledColorChannels(color) {

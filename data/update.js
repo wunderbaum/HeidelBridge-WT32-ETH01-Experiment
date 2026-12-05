@@ -20,6 +20,49 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 });
 
+const UPDATE_RESTART_DELAY_MS = 8000;
+const UPDATE_RECONNECT_INTERVAL_MS = 1000;
+const UPDATE_RECONNECT_REQUEST_TIMEOUT_MS = 2000;
+const UPDATE_RECONNECT_TIMEOUT_MS = 60000;
+
+async function returnToMainPageAfterUpdate() {
+    await new Promise(resolve => setTimeout(resolve, UPDATE_RESTART_DELAY_MS));
+    const deadline = Date.now() + UPDATE_RECONNECT_TIMEOUT_MS;
+    let lastConnectionError;
+
+    while (Date.now() < deadline) {
+        const controller = new AbortController();
+        const requestTimeout = setTimeout(
+            () => controller.abort(),
+            UPDATE_RECONNECT_REQUEST_TIMEOUT_MS
+        );
+        try {
+            const response = await fetch("/api/version", {
+                cache: "no-store",
+                signal: controller.signal
+            });
+            if (response.ok) {
+                window.location.assign("/");
+                return;
+            }
+        } catch (error) {
+            lastConnectionError = error;
+        } finally {
+            clearTimeout(requestTimeout);
+        }
+
+        await new Promise(resolve => setTimeout(resolve, UPDATE_RECONNECT_INTERVAL_MS));
+    }
+
+    if (lastConnectionError) {
+        console.error(`Gerät nach Firmwareupdate nicht erreichbar: ${lastConnectionError.message}`);
+    }
+    messageBox(
+        "Update erfolgreich",
+        "Das Gerät ist noch nicht erreichbar. Bitte öffne die Hauptseite manuell, sobald der Neustart abgeschlossen ist."
+    );
+}
+
 // Shows a nessage box
 function messageBox(title, text) {
     document.getElementById("message-box-title").textContent = title;
@@ -50,7 +93,11 @@ document.getElementById("otaForm").addEventListener("submit", async function (ev
 
         if (response.ok) {
             closeModal("busy-box");
-            messageBox("Update erfolgreich", "Die Firmware wurde aktualisiert. Das Gerät startet jetzt neu.");
+            messageBox(
+                "Update erfolgreich",
+                "Die Firmware wurde aktualisiert. Das Gerät startet neu. Sobald es wieder erreichbar ist, wirst du automatisch zur Hauptseite geleitet."
+            );
+            void returnToMainPageAfterUpdate();
         } else {
             closeModal("busy-box");
             messageBox("Update fehlgeschlagen", "Die Firmware konnte nicht aktualisiert werden. Prüfe die Datei und versuche es erneut.");

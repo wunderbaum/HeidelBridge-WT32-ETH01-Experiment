@@ -43,6 +43,7 @@ To update the firmware on your HeidelBridge, download the latest firmware binary
 Now open the update web interface of your heidelbridge in a web browser: `{ip}/update` (where {ip} is the IP address of your HeidelBridge).
 
 Here you can upload the firmware binary and start the update.
+After a successful update, the page waits for the device to restart and then returns to the main page automatically.
 
 ![OTA](/docs/img/Screenshot_OTA.png)
 
@@ -113,6 +114,7 @@ pio run -e wt32-eth01 -t upload --upload-port COM5
 
 Replace `COM5` with the adapter's COM port. Release GPIO0 after the upload
 starts. The profile uses the board's LAN8720 Ethernet PHY and default
-RS-485 pins RX=GPIO5, TX=GPIO17, DE/RE=GPIO33; LED data defaults to GPIO4.
+RS-485 pins RX=GPIO35, TX=GPIO14, DE/RE=GPIO33. The onboard status LEDs use
+GPIO5 and GPIO17.
 After the first serial flash, updates can be installed from the web interface
 over Ethernet or WiFi.

@@ -120,27 +120,27 @@
             </section>
 
             <section id="led-controls" class="settings-card">
-                <h2>WS2812-Statusanzeige</h2>
+                <h2 id="led-controls-heading">LED-Statusanzeige</h2>
                 <p id="led-status" role="status">LED-Status wird geladen …</p>
-                <small>Automatisch: Ein einzelnes grünes Pixel pulsiert sanft beim Laden. Rot blitzt bei Modbusproblemen; sonst bleibt die Statusanzeige aus.</small>
+                <small id="led-controls-description">Automatisch: Ein einzelnes grünes Pixel pulsiert sanft beim Laden. Rot blitzt bei Modbusproblemen; sonst bleibt die Statusanzeige aus.</small>
                 <div class="led-control-grid">
                     <label for="led-on">
                         <input type="checkbox" id="led-on" class="led-manual-on" />
                         LEDs einschalten
                     </label>
-                    <div>
+                    <div class="led-rgb-control">
                         <label for="led-color">Farbe</label>
                         <input type="color" id="led-color" class="led-manual-color" value="#00ff00" />
                     </div>
-                    <div>
+                    <div class="led-rgb-control">
                         <label for="led-brightness">Helligkeit</label>
                         <output id="led-brightness-value" class="led-manual-brightness-value" for="led-brightness">25 %</output>
                         <input type="range" id="led-brightness" class="led-manual-brightness" min="0" max="100" step="1" value="25" />
                     </div>
                 </div>
-                <button type="button" class="hb-block-button" onclick="applyLedSettings();">Manuelle Farbe übernehmen</button>
+                <button type="button" class="hb-block-button led-manual-apply" onclick="applyLedSettings();">Manuelle Farbe übernehmen</button>
                 <button type="button" class="hb-block-button secondary" onclick="enableLedAutoMode();">Automatische Statusanzeige</button>
-                <small>Die Automatik nutzt nur das erste Pixel. Manuelle Farbe und Helligkeit nutzen alle konfigurierten LEDs und bleiben aktiv, bis du die Automatik wieder einschaltest.</small>
+                <small id="led-controls-footer">Die Automatik nutzt nur das erste Pixel. Manuelle Farbe und Helligkeit nutzen alle konfigurierten LEDs und bleiben aktiv, bis du die Automatik wieder einschaltest.</small>
             </section>
         </section>
 
@@ -250,23 +250,24 @@
         </section>
 
         <section id="led-hardware-settings" class="settings-card">
-            <h2>WS2812-LED-Einstellungen</h2>
-            <p>Diese Werte werden gespeichert und nach dem Neustart verwendet.</p>
-            <label for="led-data-pin">LED-Datenpin (GPIO)</label>
-            <input type="number" id="led-data-pin" min="0" max="39" step="1" inputmode="numeric" required />
-            <small id="led-gpio-help">Der LED-GPIO muss ein freier, unterstützter Ausgang sein und darf nicht für RS-485 verwendet werden.</small>
+            <h2 id="led-hardware-heading">LED-Hardwareeinstellungen</h2>
+            <p id="led-hardware-description">Diese Werte werden gespeichert und nach dem Neustart verwendet.</p>
+            <div id="external-led-hardware-options">
+                <label for="led-data-pin">LED-Datenpin (GPIO)</label>
+                <input type="number" id="led-data-pin" min="0" max="39" step="1" inputmode="numeric" required />
+                <small id="led-gpio-help">Der LED-GPIO muss ein freier, unterstützter Ausgang sein und darf nicht für RS-485 verwendet werden.</small>
 
-            <label for="led-count">Anzahl angeschlossener LEDs (1–8)</label>
-            <input type="number" id="led-count" min="1" max="8" step="1" inputmode="numeric" required />
+                <label for="led-count">Anzahl angeschlossener LEDs (1–8)</label>
+                <input type="number" id="led-count" min="1" max="8" step="1" inputmode="numeric" required />
 
-            <label for="led-auto-brightness-percent">Automatische Helligkeit</label>
-            <output id="led-auto-brightness-value" for="led-auto-brightness-percent">8 %</output>
-            <input type="range" id="led-auto-brightness-percent" min="1" max="30" step="1" />
-
+                <label for="led-auto-brightness-percent">Automatische Helligkeit</label>
+                <output id="led-auto-brightness-value" for="led-auto-brightness-percent">8 %</output>
+                <input type="range" id="led-auto-brightness-percent" min="1" max="30" step="1" />
+            </div>
             <label for="led-fault-interval-s">Intervall für Modbus-Fehlerblinken (Sekunden)</label>
             <output id="led-fault-interval-value" for="led-fault-interval-s">3 s</output>
             <input type="range" id="led-fault-interval-s" min="1" max="30" step="1" />
-            <small>Der rote Fehlerblitz dauert 150 ms. Beim Laden pulsiert das erste Pixel sanft grün; sonst ist die Automatik aus. Manuelle Steuerung nutzt die konfigurierte LED-Anzahl.</small>
+            <small id="led-fault-help">Der rote Fehlerblitz dauert 150 ms. Beim Laden pulsiert das erste Pixel sanft grün; sonst ist die Automatik aus. Manuelle Steuerung nutzt die konfigurierte LED-Anzahl.</small>
         </section>
 
         <section id="led-settings-manual" class="settings-card">
@@ -277,17 +278,17 @@
                     <input type="checkbox" id="led-settings-on" class="led-manual-on" />
                     LEDs einschalten
                 </label>
-                <div>
+                <div class="led-rgb-control">
                     <label for="led-settings-color">Farbe</label>
                     <input type="color" id="led-settings-color" class="led-manual-color" value="#00ff00" />
                 </div>
-                <div>
+                <div class="led-rgb-control">
                     <label for="led-settings-brightness">Helligkeit</label>
                     <output id="led-settings-brightness-value" class="led-manual-brightness-value" for="led-settings-brightness">8 %</output>
                     <input type="range" id="led-settings-brightness" class="led-manual-brightness" min="0" max="100" step="1" />
                 </div>
             </div>
-            <button type="button" class="hb-block-button" onclick="applyLedSettings('led-settings-manual');">Manuelle Farbe übernehmen</button>
+            <button type="button" class="hb-block-button led-manual-apply" onclick="applyLedSettings('led-settings-manual');">Manuelle Farbe übernehmen</button>
             <button type="button" class="hb-block-button secondary" onclick="enableLedAutoMode();">Automatische Statusanzeige</button>
         </section>
 

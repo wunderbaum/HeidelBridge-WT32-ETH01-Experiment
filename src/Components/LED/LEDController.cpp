@@ -1,7 +1,9 @@
 #include <Arduino.h>
 #include <atomic>
 #include <cmath>
+#if !defined(BOARD_WT32_ETH01)
 #include <driver/rmt.h>
+#endif
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/task.h>
@@ -11,6 +13,7 @@
 
 namespace
 {
+#if !defined(BOARD_WT32_ETH01)
     constexpr uint8_t MaxLedCount = 8;
     constexpr uint8_t RmtClockDivider = 2;
     constexpr uint16_t ZeroHighTicks = 16;
@@ -18,16 +21,22 @@ namespace
     constexpr uint16_t OneHighTicks = 32;
     constexpr uint16_t OneLowTicks = 16;
     constexpr uint16_t ResetLowTicks = 3000;
+#endif
     constexpr uint32_t ModbusFaultBlinkDurationMs = 150;
     constexpr uint32_t ChargingPulsePeriodMs = 2400;
     constexpr uint8_t ChargingPulseMinimumLevel = 16;
     constexpr float TwoPi = 6.28318530718f;
     constexpr UBaseType_t LedTaskPriority = tskIDLE_PRIORITY + 1;
 
+#if defined(BOARD_WT32_ETH01)
+    constexpr uint8_t OnboardModbusFaultLedPin = 5;
+    constexpr uint8_t OnboardChargingLedPin = 17;
+#else
     constexpr rmt_channel_t LedRmtChannel = RMT_CHANNEL_0;
     constexpr size_t BitsPerLed = 24;
     constexpr size_t RmtItemCount = MaxLedCount * BitsPerLed + 1;
     rmt_item32_t gRmtItems[RmtItemCount]{};
+#endif
     QueueHandle_t gCommandQueue{};
     LEDController::State gState{};
     std::atomic<bool> gReady{false};
@@ -58,6 +67,7 @@ namespace
         return status;
     }
 
+#if !defined(BOARD_WT32_ETH01)
     bool IsPinConflict()
     {
         const Settings *settings = Settings::Instance();
@@ -70,8 +80,6 @@ namespace
     {
 #if defined(BOARD_ESP32C3)
         constexpr uint8_t outputPins[] = {0, 1, 3, 4, 5, 6, 7, 10};
-#elif defined(BOARD_WT32_ETH01)
-        constexpr uint8_t outputPins[] = {4, 14, 15, 17, 33};
 #else
         constexpr uint8_t outputPins[] = {4, 13, 14, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33};
 #endif
@@ -84,17 +92,28 @@ namespace
         }
         return false;
     }
+#endif
 
     void ApplyAutomaticColor()
     {
+#if defined(BOARD_WT32_ETH01)
+        gState.brightness = 255;
+#else
         gState.brightness = static_cast<uint8_t>(
             (Settings::Instance()->LedAutoBrightnessPercent * 255 + 50) / 100);
+#endif
         if (gHasModbusStatus && !gModbusConnected)
         {
             gState.on = true;
+#if defined(BOARD_WT32_ETH01)
+            gState.red = 0;
+            gState.green = 255;
+            gState.blue = 0;
+#else
             gState.red = 255;
             gState.green = 0;
             gState.blue = 0;
+#endif
         }
         else if (gHasModbusStatus && gModbusConnected &&
                  gHasVehicleState && gVehicleState == VehicleState::Charging)
@@ -113,6 +132,7 @@ namespace
         }
     }
 
+#if !defined(BOARD_WT32_ETH01)
     void EncodeByte(uint8_t value, size_t &itemIndex)
     {
         for (int bit = 7; bit >= 0; --bit)
@@ -125,11 +145,19 @@ namespace
             item.duration1 = set ? OneLowTicks : ZeroLowTicks;
         }
     }
+#endif
 
     bool IsChargingPulse(const LEDController::State &state)
     {
+#if defined(BOARD_WT32_ETH01)
+        const ModbusStatusSnapshot modbusStatus = GetModbusStatusSnapshot();
+        return state.mode == LEDController::Mode::Automatic &&
+               state.on && modbusStatus.known && modbusStatus.connected &&
+               state.red == 0 && state.green > 0 && state.blue == 0;
+#else
         return state.mode == LEDController::Mode::Automatic &&
                state.on && state.red == 0 && state.green > 0 && state.blue == 0;
+#endif
     }
 
     uint8_t GetChargingPulseLevel(uint32_t now)
@@ -142,6 +170,7 @@ namespace
         return static_cast<uint8_t>(level + 0.5f);
     }
 
+#if !defined(BOARD_WT32_ETH01)
     esp_err_t SendState(const LEDController::State &state, bool automaticPixelEnabled,
                         uint8_t chargingPulseLevel)
     {
@@ -196,6 +225,41 @@ namespace
         gState.ready = false;
         portEXIT_CRITICAL(&gStateMux);
     }
+#else
+    void WriteOnboardLed(uint8_t pin, uint8_t brightness)
+    {
+        analogWrite(pin, static_cast<uint8_t>(255 - brightness));
+    }
+
+    void RenderOnboardLeds(const LEDController::State &state, bool modbusFault,
+                           bool faultPulseOn, uint8_t chargingPulseLevel)
+    {
+        if (state.mode == LEDController::Mode::Manual)
+        {
+            const uint8_t brightness = state.on ? 255 : 0;
+            WriteOnboardLed(OnboardModbusFaultLedPin, brightness);
+            WriteOnboardLed(OnboardChargingLedPin, brightness);
+            return;
+        }
+
+        if (modbusFault)
+        {
+            WriteOnboardLed(OnboardModbusFaultLedPin, faultPulseOn ? 255 : 0);
+            WriteOnboardLed(OnboardChargingLedPin, 0);
+            return;
+        }
+
+        if (IsChargingPulse(state))
+        {
+            WriteOnboardLed(OnboardModbusFaultLedPin, 0);
+            WriteOnboardLed(OnboardChargingLedPin, chargingPulseLevel);
+            return;
+        }
+
+        WriteOnboardLed(OnboardModbusFaultLedPin, 0);
+        WriteOnboardLed(OnboardChargingLedPin, 0);
+    }
+#endif
 
     void RenderState(const LEDController::State &state, uint32_t now)
     {
@@ -218,7 +282,11 @@ namespace
                                                ? GetChargingPulseLevel(now)
                                                : 255;
         gLastRenderedChargingPulseLevel = chargingPulseLevel;
+#if defined(BOARD_WT32_ETH01)
+        RenderOnboardLeds(state, modbusFault, faultPulseOn, chargingPulseLevel);
+#else
         ReportTransmissionResult(SendState(state, !modbusFault || faultPulseOn, chargingPulseLevel));
+#endif
     }
 
     void LEDTask(void *)
@@ -239,6 +307,20 @@ namespace
             gState.mode = command.mode;
             changed = true;
         }
+#if defined(BOARD_WT32_ETH01)
+        if (command.setBrightness && gState.brightness != 255)
+        {
+            gState.brightness = 255;
+            changed = true;
+        }
+        if (command.setColor && (gState.red != 0 || gState.green != 255 || gState.blue != 0))
+        {
+            gState.red = 0;
+            gState.green = 255;
+            gState.blue = 0;
+            changed = true;
+        }
+#else
         if (command.setBrightness && gState.brightness != command.brightness)
         {
             gState.brightness = command.brightness;
@@ -252,6 +334,7 @@ namespace
             gState.blue = command.blue;
             changed = true;
         }
+#endif
         if (command.setOn && gState.on != command.on)
         {
             gState.on = command.on;
@@ -279,6 +362,28 @@ namespace
 bool LEDController::Init()
 {
     const Settings *settings = Settings::Instance();
+#if defined(BOARD_WT32_ETH01)
+    if (settings->Rs485RxPin == OnboardModbusFaultLedPin ||
+        settings->Rs485TxPin == OnboardModbusFaultLedPin ||
+        settings->Rs485EnablePin == OnboardModbusFaultLedPin ||
+        settings->Rs485RxPin == OnboardChargingLedPin ||
+        settings->Rs485TxPin == OnboardChargingLedPin ||
+        settings->Rs485EnablePin == OnboardChargingLedPin)
+    {
+        Logger::Error("Onboard status LEDs need GPIO 5 and 17 free from RS-485");
+        return false;
+    }
+    if (settings->LedFaultBlinkIntervalSeconds == 0 ||
+        settings->LedFaultBlinkIntervalSeconds > 30)
+    {
+        Logger::Error("Onboard status LED fault interval must be between 1 and 30 seconds");
+        return false;
+    }
+    pinMode(OnboardModbusFaultLedPin, OUTPUT);
+    pinMode(OnboardChargingLedPin, OUTPUT);
+    digitalWrite(OnboardModbusFaultLedPin, HIGH);
+    digitalWrite(OnboardChargingLedPin, HIGH);
+#else
 #if !defined(BOARD_ESP32C3) && !defined(BOARD_WT32_ETH01)
     if (settings->BoardType == "lilygo")
     {
@@ -303,14 +408,20 @@ bool LEDController::Init()
         Logger::Error("WS2812 disabled: GPIO %u conflicts with an RS-485 pin", settings->LedDataPin);
         return false;
     }
+#endif
 
     gCommandQueue = xQueueCreate(4, sizeof(Command));
     if (gCommandQueue == nullptr)
     {
+#if defined(BOARD_WT32_ETH01)
+        Logger::Error("Onboard status LEDs disabled: could not create LED command queue");
+#else
         Logger::Error("WS2812 disabled: could not create LED command queue");
+#endif
         return false;
     }
 
+#if !defined(BOARD_WT32_ETH01)
     rmt_config_t config = RMT_DEFAULT_CONFIG_TX(
         static_cast<gpio_num_t>(settings->LedDataPin), LedRmtChannel);
     config.clk_div = RmtClockDivider;
@@ -334,13 +445,18 @@ bool LEDController::Init()
         gCommandQueue = nullptr;
         return false;
     }
+#endif
 
     portENTER_CRITICAL(&gStateMux);
     gState.ready = true;
     gState.mode = Mode::Automatic;
     gState.on = false;
+#if defined(BOARD_WT32_ETH01)
+    gState.brightness = 255;
+#else
     gState.brightness = static_cast<uint8_t>(
         (settings->LedAutoBrightnessPercent * 255 + 50) / 100);
+#endif
     gHasModbusStatus = false;
     gModbusConnected = false;
     gModbusFaultSinceMs = 0;
@@ -354,19 +470,31 @@ bool LEDController::Init()
 
     if (xTaskCreate(LEDTask, "LEDTask", 3072, nullptr, LedTaskPriority, nullptr) != pdPASS)
     {
+#if defined(BOARD_WT32_ETH01)
+        Logger::Error("Onboard status LEDs disabled: could not create LED task");
+        WriteOnboardLed(OnboardModbusFaultLedPin, 0);
+        WriteOnboardLed(OnboardChargingLedPin, 0);
+#else
         Logger::Error("WS2812 disabled: could not create LED task");
+#endif
         gReady.store(false);
         portENTER_CRITICAL(&gStateMux);
         gState.ready = false;
         portEXIT_CRITICAL(&gStateMux);
+#if !defined(BOARD_WT32_ETH01)
         rmt_driver_uninstall(LedRmtChannel);
+#endif
         vQueueDelete(gCommandQueue);
         gCommandQueue = nullptr;
         return false;
     }
 
+#if defined(BOARD_WT32_ETH01)
+    Logger::Info("WT32 onboard status LEDs initialized on GPIO 5 and 17 (active-low)");
+#else
     Logger::Info("WS2812 initialized: %u LEDs on GPIO %u using RMT",
                  settings->LedCount, settings->LedDataPin);
+#endif
     return true;
 }
 

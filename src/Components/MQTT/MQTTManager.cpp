@@ -340,6 +340,28 @@ namespace MQTTManager
         gMqttClient.publish(gMqttTopic.SetString("/enable_charging"), 1, true, "");
     }
 
+    void PublishInternalMessages()
+    {
+        gMqttClient.publish(gMqttTopic.SetString("/internal/wifi_disconnects"), 0, false, String(gStatistics.NumWifiDisconnects).c_str());
+        gMqttClient.publish(gMqttTopic.SetString("/internal/mqtt_disconnects"), 0, false, String(gStatistics.NumMqttDisconnects).c_str());
+        gMqttClient.publish(gMqttTopic.SetString("/internal/modbus_read_errors"), 0, false, String(gStatistics.NumModbusReadErrors).c_str());
+        gMqttClient.publish(gMqttTopic.SetString("/internal/modbus_write_errors"), 0, false, String(gStatistics.NumModbusWriteErrors).c_str());
+        if (NetworkConnection::IsWifiConnected())
+        {
+            const int rssi = WiFi.RSSI();
+            gMqttClient.publish(gMqttTopic.SetString("/internal/wifi_rssi"), 0, false, String(rssi).c_str());
+        }
+        {
+            int64_t energyOffsetWh = 0;
+            uint32_t energyRawWh = 0;
+            if (gWallbox->GetEnergyMeterDiagnostics(energyOffsetWh, energyRawWh))
+            {
+                gMqttClient.publish(gMqttTopic.SetString("/internal/energy_offset_wh"), 0, false, String(static_cast<long long>(energyOffsetWh)).c_str());
+                gMqttClient.publish(gMqttTopic.SetString("/internal/energy_raw_wh"), 0, false, String(energyRawWh).c_str());
+            }
+        }
+    }
+
     // Publishes various MQTT status messages based on the current value index.
     // This function cycles through different types of data (e.g., vehicle state, charging current, temperature)
     // and publishes the corresponding values to the MQTT broker. It ensures that all relevant data points
@@ -421,23 +443,7 @@ namespace MQTTManager
                 break;
 
             case (MqttPublishedValues::Internals):
-                gMqttClient.publish(gMqttTopic.SetString("/internal/wifi_disconnects"), 0, false, String(gStatistics.NumWifiDisconnects).c_str());
-                gMqttClient.publish(gMqttTopic.SetString("/internal/mqtt_disconnects"), 0, false, String(gStatistics.NumMqttDisconnects).c_str());
-                gMqttClient.publish(gMqttTopic.SetString("/internal/modbus_read_errors"), 0, false, String(gStatistics.NumModbusReadErrors).c_str());
-                gMqttClient.publish(gMqttTopic.SetString("/internal/modbus_write_errors"), 0, false, String(gStatistics.NumModbusWriteErrors).c_str());
-                if (NetworkConnection::IsWifiConnected())
-                {
-                    gMqttClient.publish(gMqttTopic.SetString("/internal/wifi_rssi"), 0, false, String(WiFi.RSSI()).c_str());
-                }
-                {
-                    int64_t energyOffsetWh = 0;
-                    uint32_t energyRawWh = 0;
-                    if (gWallbox->GetEnergyMeterDiagnostics(energyOffsetWh, energyRawWh))
-                    {
-                        gMqttClient.publish(gMqttTopic.SetString("/internal/energy_offset_wh"), 0, false, String(static_cast<long long>(energyOffsetWh)).c_str());
-                        gMqttClient.publish(gMqttTopic.SetString("/internal/energy_raw_wh"), 0, false, String(energyRawWh).c_str());
-                    }
-                }
+                PublishInternalMessages();
                 break;
 
             case (MqttPublishedValues::LedState):
@@ -484,6 +490,7 @@ namespace MQTTManager
         PublishHomeAssistantDiscovery();
         RemoveObsoleteHomeAssistantEntities();
         PublishLedState();
+        PublishInternalMessages();
     }
 
     // Callback for MQTT connection (network task)

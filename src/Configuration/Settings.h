@@ -49,8 +49,8 @@ public:
     uint8_t Rs485EnablePin{10};
     uint8_t LedDataPin{6};
 #elif defined(BOARD_WT32_ETH01)
-    uint8_t Rs485RxPin{5};
-    uint8_t Rs485TxPin{17};
+    uint8_t Rs485RxPin{35};
+    uint8_t Rs485TxPin{14};
     uint8_t Rs485EnablePin{33};
     uint8_t LedDataPin{4};
 #else

@@ -82,8 +82,8 @@ namespace
         {
             return false;
         }
-        constexpr uint8_t outputPins[] = {4, 14, 15, 17, 33};
-        constexpr uint8_t inputOnlyPins[] = {5, 35, 36, 39};
+        constexpr uint8_t outputPins[] = {4, 14, 15, 33};
+        constexpr uint8_t inputOnlyPins[] = {35, 36, 39};
 #else
         if (pin > 39)
         {
@@ -113,6 +113,15 @@ namespace
 #endif
         }
         return false;
+    }
+
+    bool IsAllowedLedPin(uint8_t pin)
+    {
+#if defined(BOARD_WT32_ETH01)
+        return pin == 17 || pin == 32 || IsAllowedRs485Pin(pin, true);
+#else
+        return IsAllowedRs485Pin(pin, true);
+#endif
     }
 
     bool IsValidRs485PinSet(uint8_t rxPin, uint8_t txPin, uint8_t enablePin)
@@ -522,7 +531,7 @@ String WebServer::HandleApiRequestSettingsWrite(AsyncWebServerRequest *request, 
     {
         return R"({"status":"error","message":"LED-Anzahl, GPIO, Helligkeit oder Blinkintervall liegen außerhalb des gültigen Bereichs."})";
     }
-    if (!IsAllowedRs485Pin(ledDataPin, true) ||
+    if (!IsAllowedLedPin(ledDataPin) ||
         ledDataPin == rs485RxPin || ledDataPin == rs485TxPin || ledDataPin == rs485EnablePin)
     {
         return R"({"status":"error","message":"Der LED-GPIO ist ungültig oder wird bereits für RS-485 verwendet."})";

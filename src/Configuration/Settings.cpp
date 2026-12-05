@@ -11,7 +11,7 @@ namespace
 {
     bool IsWt32Eth01OutputPin(uint8_t pin)
     {
-        constexpr uint8_t outputPins[] = {4, 14, 15, 17, 33};
+        constexpr uint8_t outputPins[] = {4, 14, 15, 33};
         for (const uint8_t outputPin : outputPins)
         {
             if (pin == outputPin)
@@ -22,9 +22,14 @@ namespace
         return false;
     }
 
+    bool IsWt32Eth01LedPin(uint8_t pin)
+    {
+        return IsWt32Eth01OutputPin(pin) || pin == 17 || pin == 32;
+    }
+
     bool IsWt32Eth01RxPin(uint8_t pin)
     {
-        return pin == 5 || pin == 35 || pin == 36 || pin == 39;
+        return pin == 35 || pin == 36 || pin == 39;
     }
 }
 #endif
@@ -73,8 +78,8 @@ void Settings::ReadFromPersistentMemory()
     Rs485TxPin = gPreferences.getUChar("rs485_tx", 5);
     Rs485EnablePin = gPreferences.getUChar("rs485_de", 10);
 #elif defined(BOARD_WT32_ETH01)
-    Rs485RxPin = gPreferences.getUChar("rs485_rx", 5);
-    Rs485TxPin = gPreferences.getUChar("rs485_tx", 17);
+    Rs485RxPin = gPreferences.getUChar("rs485_rx", 35);
+    Rs485TxPin = gPreferences.getUChar("rs485_tx", 14);
     Rs485EnablePin = gPreferences.getUChar("rs485_de", 33);
 #else
     Rs485RxPin = gPreferences.getUChar("rs485_rx", 18);
@@ -91,13 +96,13 @@ void Settings::ReadFromPersistentMemory()
         Rs485TxPin == Rs485EnablePin)
     {
         Logger::Warning("Invalid WT32-ETH01 RS-485 pin settings; restoring safe defaults");
-        Rs485RxPin = 5;
-        Rs485TxPin = 17;
+        Rs485RxPin = 35;
+        Rs485TxPin = 14;
         Rs485EnablePin = 33;
     }
 
-    const uint8_t ledOutputPins[] = {4, 14, 15, 17, 33};
-    if (!IsWt32Eth01OutputPin(LedDataPin) ||
+    const uint8_t ledOutputPins[] = {4, 14, 15, 17, 32, 33};
+    if (!IsWt32Eth01LedPin(LedDataPin) ||
         LedDataPin == Rs485RxPin ||
         LedDataPin == Rs485TxPin ||
         LedDataPin == Rs485EnablePin)
@@ -180,6 +185,11 @@ void Settings::Print()
     Logger::Debug(" > MQTT user: %s", MqttUser.c_str());
     Logger::Debug(" > mDNS: %s (%s.local)", IsMdnsEnabled ? "enabled" : "disabled", MdnsHostname.c_str());
     Logger::Debug(" > RS485 GPIOs: RX=%u TX=%u DE/RE=%u", Rs485RxPin, Rs485TxPin, Rs485EnablePin);
+#if defined(BOARD_WT32_ETH01)
+    Logger::Debug(" > Onboard LEDs: GPIO 5 and 17 (active-low), Modbus blink=%us",
+                  LedFaultBlinkIntervalSeconds);
+#else
     Logger::Debug(" > WS2812: GPIO=%u LEDs=%u auto-brightness=%u%% Modbus-blink=%us",
                   LedDataPin, LedCount, LedAutoBrightnessPercent, LedFaultBlinkIntervalSeconds);
+#endif
 }
